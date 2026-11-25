@@ -595,12 +595,12 @@ The unchanged N4096 reference has N2048–N4096 solution disagreement of
 0.00964855% relative L2, without an absolute error bound or temporal-convergence
 certification. The development baseline's spatial-grid check supported retaining
 the shared 1,024-by-199 solution grid and 1,024-by-200 residual midpoint grid.
-The [separate ten-seed campaign](../output/burgers/nu_0p001/burgers_nu_0p001_10seed/README.md)
+The [separate ten-seed campaign](../output/burgers/burgers_nu_0p001_10seed/README.md)
 completed all 50 runs at the frozen settings on new seeds; its outcomes follow.
 
 ## Frozen evaluation at nu 0.001
 
-The [five-method campaign](../output/burgers/nu_0p001/burgers_nu_0p001_10seed/README.md)
+The [five-method campaign](../output/burgers/burgers_nu_0p001_10seed/README.md)
 completed all 50 planned runs on paired seeds 4000–4009, using the N4096 working
 reference and frozen **sigma = 1e-6**. All runs record source revision
 `5a1844b`, the same pinned dependency versions, CUDA execution, and the accepted

@@ -163,7 +163,7 @@ refining to 4,096 changed solution relative L2 by 0.005708% and residual RMS by
 0.051008%, below the predeclared 1% relative threshold. The 199 native solution
 times and 200 residual midpoint times remain unchanged. This one-model check
 does not certify temporal resolution or every trained model. The
-[completed ten-seed evaluation](../output/burgers/nu_0p001/burgers_nu_0p001_10seed/README.md)
+[completed ten-seed evaluation](../output/burgers/burgers_nu_0p001_10seed/README.md)
 retains all 50 runs on held-out seeds 4000–4009. Under the shared fixed training
 budget, all methods have large global solution errors. Random resampling has
 the lowest mean solution and residual errors; diffusion raises both means
@@ -204,6 +204,28 @@ approved campaign.
 Accepted training and evaluation changes were transferred from `59e2de8`, with
 plot improvements from `95c02f8`. Tuning evidence remains on its development
 branch; these transfers do not import its campaigns.
+
+### Planned adaptive diffusion follow-up
+
+The next comparison adds PACMANN with adaptive diffusion on the existing
+evaluation seeds 4000–4009, with alpha selected separately on development seeds
+3000–3002 in `hyperparameter-tuning` checkpoint `42bce04`. This extends the paired
+comparison using the frozen training and scoring settings. The inspected earlier
+outcomes motivated the method, so this is a follow-up on previously observed
+seeds, not an untouched confirmation. Retain the other methods' original runs.
+
+There are 40 new runs: ten seeds at each of `pi/100`, `0.01`, `0.01/pi`, and
+`0.001`. At `nu = 0.1`, selection returned constant diffusion, the infinite-alpha
+endpoint; reuse its ten existing outcomes explicitly rather than duplicate them
+as a distinct adaptive method. Add the new results under
+`output/burgers/burgers_nu_<value>_10seed/pacmann_adaptive_diffusion/`.
+
+Use an RTX 5090 for the new runs. A later matched batch of adaptive diffusion on
+the RTX 5070, with the same settings and ten-way seed concurrency as the earlier
+evaluation, will assess timing under comparable hardware conditions. Until that
+check, keep timings separate by GPU. A check on one workload does not establish
+a universal timing conversion across methods or viscosity regimes. Preparation
+and execution of these batches remain pending.
 
 ### Reference characterization and regime coverage
 

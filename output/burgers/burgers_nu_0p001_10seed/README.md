@@ -8,7 +8,7 @@ selected on separate development seeds 3000–3002 in tuning checkpoint
 
 ## Design and selection
 
-The [frozen configuration](../../../../config/burgers_nu_0p001_10seed.yaml)
+The [frozen configuration](../../../config/burgers_nu_0p001_10seed.yaml)
 compares fixed Hammersley, upstream random resampling, RAD, PACMANN, and PACMANN
 with diffusion, in that order. Network architecture, optimizer settings,
 point budgets, constraint treatment, and evaluation grids match the preceding
@@ -25,12 +25,12 @@ is a comparison baseline only, even when it has lower error. At the selected
 value, development means were 44.16674% solution relative L2 and 2.949592
 residual RMS, versus 41.75898% and 2.931608 for sigma zero. Errors were large
 and highly variable; these results do not establish a diffusion benefit.
-See the [accepted selection](../../../../docs/results.md#diffusion-selection-at-nu-0001).
+See the [accepted selection](../../../docs/results.md#diffusion-selection-at-nu-0001).
 
 ## Reference and evaluation
 
 Use the unchanged
-[N4096 reference](../../../../data/burgers_dataset/burgers_nu_0p001_N4096.npz)
+[N4096 reference](../../../data/burgers_dataset/burgers_nu_0p001_N4096.npz)
 accepted on `dataset-validation` at `41529cb` and retained in the tuning
 checkpoint above. Stored viscosity is exactly 0.001. Its SHA-256 is
 `b628305506f4d3fcfc5052c725bfe595fee716bce21e951165a8ce0af85d89de`.
@@ -60,7 +60,7 @@ training resume.
 
 ## Reproduction and execution conditions
 
-Use the [documented environment](../../../../README.md#setup-and-execution).
+Use the [documented environment](../../../README.md#setup-and-execution).
 In `scripts/run_experiments/run_burgers_campaign.py`, select
 `CONFIG_PATH = ROOT / "config/burgers_nu_0p001_10seed.yaml"` and the five methods
 in the order above. The retained run directories are occupied. For a new
@@ -87,7 +87,7 @@ run. External interruptions follow the repository recovery policy; no
 favorable-error retries or replacement seeds are allowed.
 
 Retain artifacts under
-`output/burgers/nu_0p001/burgers_nu_0p001_10seed/<method>/seed_<seed>/`.
+`output/burgers/burgers_nu_0p001_10seed/<method>/seed_<seed>/`.
 All runs record source revision `5a1844bfa9ddb51a49efcb0910bda6838347b523`, the
 same dependency versions, CUDA execution, and reference fingerprint. Restoring
 each final checkpoint reproduced saved predictions exactly and all five error
@@ -95,9 +95,9 @@ metrics within `1e-12 + 1e-10 * abs(saved)`. Initial point sets match across
 methods for each seed, constraints remain fixed, and physics points remain
 unchanged during L-BFGS. Fixed Hammersley points remain unchanged throughout.
 
-Study-level comparisons belong in [results](../../../../docs/results.md);
-see the [study context](../../../../docs/research_context.md) and
-[artifact dictionary](../../../../docs/output_format.md).
+Study-level comparisons belong in [results](../../../docs/results.md);
+see the [study context](../../../docs/research_context.md) and
+[artifact dictionary](../../../docs/output_format.md).
 
 ## Per-seed outcomes
 
@@ -210,7 +210,7 @@ errors. All 50 solution relative L2 errors are large, ranging from 10.48282%
 to 93.02576%. At the selected sigma, diffusion raises PACMANN's mean solution
 error by 11.555165 percentage points and residual RMS by 1.340766; it improves
 four of ten paired solution errors and two of ten residual errors. The
-[study-level comparison](../../../../docs/results.md#frozen-evaluation-at-nu-0001)
+[study-level comparison](../../../docs/results.md#frozen-evaluation-at-nu-0001)
 retains these unfavorable outcomes, variability, and the seven paired contrasts.
 Reference limitations and unmeasured feature-region errors limit broader
 sharpness conclusions.

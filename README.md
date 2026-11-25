@@ -37,7 +37,7 @@ development-selected `sigma=1e-4`; see its
 [evaluation results](docs/results.md#frozen-evaluation-at-pi100).
 Development campaigns remain on `hyperparameter-tuning`.
 
-The sharper [nu = 0.001 campaign](output/burgers/nu_0p001/burgers_nu_0p001_10seed/README.md)
+The sharper [nu = 0.001 campaign](output/burgers/burgers_nu_0p001_10seed/README.md)
 completed all 50 runs using the accepted N4096 reference and separately
 selected **sigma = 1e-6**, from tuning checkpoint `56ea078`. It retains the
 shared training budgets and evaluation grids. All methods have large solution
@@ -98,7 +98,7 @@ All five methods remain in the frozen YAML and its
 archived copies; each run records its actual `selected_method` and `selected_seed`.
 The runner currently selects the completed `nu = 0.001` configuration. Its 50
 destinations are occupied. Earlier campaigns remain at their archived paths;
-new runs use `output/burgers/nu_<viscosity>/<campaign>/`.
+new runs use `output/burgers/<campaign>/`, with viscosity in the campaign name.
 For a new repetition, copy the
 campaign YAML with a new `campaign` identifier, keep its scientific settings,
 and select that copy and the desired methods in the runner.

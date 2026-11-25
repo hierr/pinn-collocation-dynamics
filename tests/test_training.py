@@ -50,6 +50,9 @@ def test_training_preserves_artifacts_and_stage_behavior(
     run_dir = train.run_training(config, method, 1000)
 
     # Verify the run's public artifact contract independently of helper layout.
+    assert run_dir == (
+        run_root / "output/burgers" / config["campaign"] / method / "seed_1000"
+    )
     assert json.loads((run_dir / "status.json").read_text()) == {"status": "complete"}
     saved_config = yaml.safe_load((run_dir / "config.yaml").read_text())
     assert saved_config == dict(config, selected_method=method, selected_seed=1000)
@@ -134,7 +137,7 @@ def test_failed_run_retains_configuration_and_traceback(config, run_root, monkey
         train.run_training(config, "pacmann_adam", 1000)
     run_dir = (
         run_root
-        / "output/burgers/nu_0p0031830989"
+        / "output/burgers"
         / config["campaign"]
         / "pacmann_adam/seed_1000"
     )

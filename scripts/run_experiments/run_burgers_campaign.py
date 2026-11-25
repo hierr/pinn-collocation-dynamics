@@ -62,17 +62,8 @@ def check_campaign(config: dict, method: str):
         )
 
     # Other methods can already be complete; reject conflicts only for this launch.
-    nu_tag = f"{config['problem']['viscosity']:.8g}".replace(".", "p")
     for seed in seeds:
-        run_dir = (
-            ROOT
-            / "output"
-            / "burgers"
-            / f"nu_{nu_tag}"
-            / campaign
-            / method
-            / f"seed_{seed}"
-        )
+        run_dir = ROOT / "output" / "burgers" / campaign / method / f"seed_{seed}"
         if run_dir.exists():
             raise FileExistsError(f"Run already exists: {run_dir}")
 

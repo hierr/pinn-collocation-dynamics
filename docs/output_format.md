@@ -7,7 +7,7 @@ artifacts and [results](results.md); this dictionary explains how to read the fi
 ## Directory layout and experiment links
 
 ```text
-output/burgers/nu_<viscosity>/<campaign>/
+output/burgers/<campaign>/
   README.md
   <method>/seed_<seed>/
     config.yaml
@@ -27,11 +27,11 @@ output/burgers/nu_<viscosity>/<campaign>/
     diagnostics.png
 ```
 
-New Burgers campaigns use the viscosity level, for example
-`output/burgers/nu_0p001/burgers_nu_0p001_10seed/`. Earlier completed campaigns
-remain under `output/burgers/<campaign>/`; their archived paths and files are
-unchanged. Viscosity directory tags use eight significant digits with `p`
-replacing the decimal point.
+Burgers campaign names already identify viscosity, for example
+`output/burgers/burgers_nu_0p001_10seed/`; there is no separate viscosity level.
+Viscosity tags use eight significant digits with `p` replacing the decimal point.
+Moving a campaign directory does not rewrite its numerical artifacts or original
+log paths. Analysis reading a pinned Git snapshot uses the paths at that revision.
 
 Each scientific campaign has a concise, objective `README.md` with its execution
 instructions and reasoning not captured by configurations or artifacts. Link to

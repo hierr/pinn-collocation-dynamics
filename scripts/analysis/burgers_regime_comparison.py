@@ -22,6 +22,7 @@ PRESENTATION_FIGURES = ROOT / "docs/presentation/figures/burgers_regime_comparis
 SOURCE_REVISION = "456207722c67ce4b11856efc3f4ace6f22f0c3e5"
 SEEDS = range(4000, 4010)
 # Peak gradients and times use the same native-grid reference characterization.
+# Paths refer to SOURCE_REVISION, before the nu = 0.001 directory was moved.
 CASES = [
     ("output/burgers/burgers_nu_0p1_10seed", "0.1", 0.1, 4.211433, 0.240),
     (
