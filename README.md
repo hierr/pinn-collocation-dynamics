@@ -44,6 +44,15 @@ shared training budgets and evaluation grids. All methods have large solution
 errors at this viscosity; random resampling has the lowest mean solution and
 residual errors. See the [evaluation results](docs/results.md#frozen-evaluation-at-nu-0001).
 
+The [adaptive diffusion follow-up](docs/research_context.md#planned-adaptive-diffusion-follow-up)
+is prepared for 40 new runs: the selected adaptive setting on seeds 4000–4009
+at π/100, 0.01, 0.01/π, and 0.001. At ν = 0.1, explicitly reuse the existing
+constant-diffusion endpoint. Implementation comes from development source
+`4b64662`, with selections recorded in `hyperparameter-tuning` checkpoint
+`42bce04`. No adaptive evaluation has started. The
+[shared extension protocol](output/burgers/burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+defines execution and interpretation.
+
 ## Structure
 
 ```text
@@ -94,10 +103,13 @@ spawned processes and waits for their training and evaluation to finish before
 starting the next method. A failed batch stops
 the sequence after its other workers finish. Set `METHODS` to a single-entry
 list when a pause for review is needed after that method.
-All five methods remain in the frozen YAML and its
-archived copies; each run records its actual `selected_method` and `selected_seed`.
-The runner currently selects the completed `nu = 0.001` configuration. Its 50
-destinations are occupied. Earlier campaigns remain at their archived paths;
+The original five methods remain in the YAMLs and their archived copies; each
+run records its actual `selected_method` and `selected_seed`. Four YAMLs now
+append `pacmann_adaptive_diffusion`, retaining all original settings. The runner
+currently selects 0.01/π and only the adaptive method: ten concurrent seeds.
+Change `CONFIG_PATH` for subsequent viscosities, keeping
+`METHODS = ["pacmann_adaptive_diffusion"]`. Existing original-method destinations
+are occupied and remain unchanged. Earlier campaigns retain their archived paths;
 new runs use `output/burgers/<campaign>/`, with viscosity in the campaign name.
 For a new repetition, copy the
 campaign YAML with a new `campaign` identifier, keep its scientific settings,
@@ -117,7 +129,8 @@ all seeds share the same GPU. Timing comparisons use this same concurrency polic
 for every method.
 
 Implemented methods are fixed Hammersley, upstream random resampling, RAD,
-PACMANN-Adam, and PACMANN with diffusion. YAML's `problem.reference_path` selects
+PACMANN-Adam, PACMANN with constant diffusion, and PACMANN with adaptive diffusion.
+YAML's `problem.reference_path` selects
 the generated reference. All methods start from matched Hammersley interior
 points with fixed initial/boundary constraints. Resampling and adaptation occur
 only during Adam. The template uses upstream RAD settings; they are not a

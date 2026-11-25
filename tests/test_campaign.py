@@ -34,6 +34,9 @@ def test_frozen_nu001_protocol_matches_accepted_controls(tmp_path, monkeypatch):
     expected_methods["pacmann_diffusion"] = dict(
         expected_methods["pacmann_diffusion"], sigma=1e-6
     )
+    expected_methods["pacmann_adaptive_diffusion"] = dict(
+        expected_methods["pacmann_adaptive_diffusion"], sigma=1e-6
+    )
     assert config["methods"] == expected_methods
 
     coordinates, reference, fingerprint = load_reference(
@@ -46,11 +49,55 @@ def test_frozen_nu001_protocol_matches_accepted_controls(tmp_path, monkeypatch):
         == "b628305506f4d3fcfc5052c725bfe595fee716bce21e951165a8ce0af85d89de"
     )
 
-    # Exercise all 50 destination checks without creating outputs or workers.
+    # Exercise every configured method's destinations without creating outputs or workers.
     monkeypatch.setattr(runner, "ROOT", tmp_path)
     for method in config["methods"]:
         runner.check_campaign(config, method)
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(
+    ("tag", "alpha", "sigma"),
+    [
+        ("0p031415927", 10.0, 1e-4),
+        ("0p01", 100.0, 1e-3),
+        ("0p0031830989", 1.0, 1e-4),
+        ("0p001", 10.0, 1e-6),
+    ],
+)
+def test_adaptive_protocol_matches_archived_evaluation(tag, alpha, sigma):
+    """Extend each existing campaign without changing its frozen scientific controls."""
+    config = yaml.safe_load(
+        (runner.ROOT / f"config/burgers_nu_{tag}_10seed.yaml").read_text()
+    )
+    run = runner.ROOT / "output/burgers" / config["campaign"]
+    archived = yaml.safe_load(
+        (run / "pacmann_diffusion/seed_4000/config.yaml").read_text()
+    )
+    for field in ("campaign", "seeds", "problem", "network", "training", "evaluation"):
+        assert config[field] == archived[field]
+    assert config["seeds"] == list(range(4000, 4010))
+    assert {
+        name: settings
+        for name, settings in config["methods"].items()
+        if name != "pacmann_adaptive_diffusion"
+    } == archived["methods"]
+    assert config["methods"]["pacmann_adaptive_diffusion"] == dict(
+        archived["methods"]["pacmann_diffusion"],
+        sigma=sigma,
+        alpha=alpha,
+        g_base=np.pi,
+    )
+    assert runner.METHODS == ["pacmann_adaptive_diffusion"]
+
+
+def test_nu01_reuses_constant_endpoint():
+    """Keep the infinite-alpha endpoint as ten existing constant-diffusion outcomes."""
+    config = yaml.safe_load(
+        (runner.ROOT / "config/burgers_nu_0p1_10seed.yaml").read_text()
+    )
+    assert "pacmann_adaptive_diffusion" not in config["methods"]
+    assert config["methods"]["pacmann_diffusion"]["sigma"] == 1e-5
 
 
 @pytest.fixture
@@ -143,6 +190,51 @@ def test_pending_diffusion_sigma_prevents_entire_sequence(
     monkeypatch.setattr(runner, "METHODS", list(config["methods"]))
     with pytest.raises(ValueError, match="Freeze diffusion sigma"):
         runner.main()
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("sigma", None),
+        ("sigma", -1e-4),
+        ("sigma", np.inf),
+        ("alpha", None),
+        ("alpha", 0),
+        ("alpha", np.inf),
+        ("g_base", None),
+        ("g_base", -1),
+        ("g_base", np.nan),
+    ],
+)
+def test_invalid_adaptive_parameters_prevent_workers(config, calls, field, value):
+    """Reject missing or invalid frozen parameters before any seed is launched."""
+    method = "pacmann_adaptive_diffusion"
+    config["methods"][method] = dict(
+        config["methods"]["pacmann_adam"], sigma=1e-4, alpha=1, g_base=np.pi
+    )
+    config["methods"][method][field] = value
+    with pytest.raises(ValueError, match="Freeze diffusion sigma|Adaptive diffusion"):
+        runner.run_campaign(config, method)
+    assert calls == []
+
+
+def test_adaptive_extension_preserves_existing_methods(config, tmp_path, calls):
+    """Allow the new method alongside completed controls and reject its own occupied path."""
+    method = "pacmann_adaptive_diffusion"
+    config["methods"][method] = dict(
+        config["methods"]["pacmann_adam"], sigma=1e-4, alpha=1, g_base=np.pi
+    )
+    campaign = tmp_path / "output/burgers" / config["campaign"]
+    for control in ("fixed_hammersley", "pacmann_adam"):
+        (campaign / control / "seed_1000").mkdir(parents=True)
+    runner.run_campaign(config, method)
+    assert ("train", method, 1000) in calls
+    assert not any(event[0] == "train" and event[1] != method for event in calls)
+    (campaign / method / "seed_1000").mkdir(parents=True)
+    calls.clear()
+    with pytest.raises(FileExistsError, match="Run already exists"):
+        runner.run_campaign(config, method)
     assert calls == []
 
 

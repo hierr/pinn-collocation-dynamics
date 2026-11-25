@@ -1,6 +1,6 @@
 # Burgers ν = π/100: frozen ten-seed evaluation
 
-**Complete evaluation: all five methods and all 50 planned runs.** The
+**Complete original evaluation: five methods and all 50 planned runs.** The
 comparison uses paired seeds 4000–4009 and frozen **σ =
 1e-4**, selected on separate development seeds 3000–3002. The [tuning
 checkpoint](https://github.com/hierr/pinn-collocation-dynamics/commit/e089cb9d02def773fa16b9811e2f2f6ee5c59a7c)
@@ -52,7 +52,9 @@ selected sigma; do not retune on evaluation seeds.
 ## Reproduction
 
 Use the [documented environment](../../../README.md#setup-and-execution).
-The runner selects this YAML and methods in the order listed above. From the
+To reproduce the original comparison, select this YAML through `CONFIG_PATH`
+and its original five methods, in the order listed above, through `METHODS`.
+The runner now defaults to the adaptive extension described below. From the
 repository root, execute:
 
 ```sh
@@ -72,6 +74,65 @@ Consolidated comparisons are in [results](../../../docs/results.md);
 see the [study context](../../../docs/research_context.md) and
 [artifact dictionary](../../../docs/output_format.md). Per-seed outcomes and
 aggregates follow below.
+
+## Adaptive diffusion extension
+
+**Prepared; not started.** Add ten adaptive diffusion runs at each of π/100,
+0.01, 0.01/π, and 0.001, using the existing seeds 4000–4009 and campaign roots.
+The [study context](../../../docs/research_context.md#planned-adaptive-diffusion-follow-up)
+records the frozen sigma/alpha settings and limitations. Numerical implementation
+is transferred from development source `4b64662`, with selections recorded in
+`hyperparameter-tuning` checkpoint `42bce04`. The new identifier is
+`pacmann_adaptive_diffusion`; historical tuning identifiers and artifacts remain
+unchanged on that branch.
+
+This is a follow-up on inspected evaluation seeds. Compare against the existing
+five methods without altering their original configurations or outcomes. At
+ν = 0.1, selection returned constant diffusion: reuse those ten existing outcomes
+explicitly as the infinite-alpha endpoint, without a duplicate adaptive directory.
+There are 40 new runs in total and ten reused endpoint outcomes.
+
+### Extension execution
+
+Use the existing runner from the repository root, with
+`METHODS = ["pacmann_adaptive_diffusion"]`. Select one of these YAMLs through
+`CONFIG_PATH` for one ten-seed batch at a time:
+
+- [π/100](../../../config/burgers_nu_0p031415927_10seed.yaml).
+- [0.01](../../../config/burgers_nu_0p01_10seed.yaml).
+- [0.01/π](../../../config/burgers_nu_0p0031830989_10seed.yaml) (default).
+- [0.001](../../../config/burgers_nu_0p001_10seed.yaml).
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+venv/bin/python -u -m scripts.run_experiments.run_burgers_campaign
+```
+
+The planned hardware is one RTX 5090 (32 GB), with ten concurrent seeds and one
+numerical CPU thread per worker, using the documented pinned software and
+float64. The GPU is shared with other workloads; measured timings can include
+resource contention. Finish training and final evaluation for a batch before selecting the
+next viscosity. Original method destinations remain occupied; the runner checks
+only the selected method and never overwrites an existing adaptive run. New
+results go under each campaign's `pacmann_adaptive_diffusion/seed_<seed>/`.
+No new reference generation, tuning, or training-budget changes are included.
+
+### Extension reporting
+
+Retain all ten final-model outcomes, including inaccurate solutions and failures.
+Report solution relative L2 and independent PDE-residual RMS, means and sample
+SDs, paired differences and improvement counts against PACMANN and constant
+diffusion. Retain the original study's supplementary trimmed-mean convention;
+never remove seeds from primary summaries. Boundary and initial RMSE remain
+separate diagnostics. Do not retune alpha or sigma on these outcomes. The
+[artifact dictionary](../../../docs/output_format.md) defines the adaptive
+activity counters saved in `training.json`.
+
+Record RTX 5090 timings separately from the existing RTX 5070 timings. The later
+matched RTX 5070 adaptive batch is outside this execution setup; it will assess
+timing for the tested workload and cannot establish a universal GPU conversion.
+Per-seed adaptive outcomes and aggregates will be added after execution; the
+original five-method results below remain unchanged.
 
 ## Per-seed outcomes
 

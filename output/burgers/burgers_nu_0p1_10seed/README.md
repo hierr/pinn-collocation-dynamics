@@ -173,3 +173,13 @@ solution L2 and residual RMS than PACMANN without diffusion, with improvement
 in seven of ten pairs on both metrics. This does not establish a general
 diffusion benefit. The comparison also does not isolate sharpness. The generated
 reference accuracy limitation remains material.
+
+## Adaptive diffusion endpoint reuse
+
+The [adaptive diffusion selection](../../../docs/research_context.md#planned-adaptive-diffusion-follow-up)
+returned constant diffusion at this viscosity, the infinite-alpha endpoint.
+Reuse the ten existing [constant-diffusion outcomes](pacmann_diffusion/), seeds
+4000–4009, explicitly in that comparison. No distinct adaptive training or copied
+method directory is planned here; these are reused outcomes, not ten new
+observations. The [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+describes the 40 new runs at the other four viscosities.

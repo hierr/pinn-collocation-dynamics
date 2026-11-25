@@ -1,5 +1,6 @@
 """Run Burgers method batches sequentially, with concurrent seeds in each batch."""
 
+import math
 import multiprocessing
 import os
 
@@ -10,14 +11,8 @@ from scripts.post_processing.analyze_burgers import analyze_run
 from src.train import ROOT, run_training
 
 # Select the batch order here; the full scientific protocol remains in YAML.
-CONFIG_PATH = ROOT / "config/burgers_nu_0p001_10seed.yaml"
-METHODS = [
-    "fixed_hammersley",
-    "random_resampling",
-    "rad",
-    "pacmann_adam",
-    "pacmann_diffusion",
-]
+CONFIG_PATH = ROOT / "config/burgers_nu_0p0031830989_10seed.yaml"
+METHODS = ["pacmann_adaptive_diffusion"]
 
 
 def check_campaign(config: dict, method: str):
@@ -49,6 +44,7 @@ def check_campaign(config: dict, method: str):
                 "rad",
                 "pacmann_adam",
                 "pacmann_diffusion",
+                "pacmann_adaptive_diffusion",
             )
             for configured_method in methods
         )
@@ -56,10 +52,26 @@ def check_campaign(config: dict, method: str):
         raise ValueError("Methods must select supported Burgers sampling methods")
 
     # Require the development-selected coefficient before launching diffusion.
-    if method == "pacmann_diffusion" and methods[method]["sigma"] is None:
+    if method in ("pacmann_diffusion", "pacmann_adaptive_diffusion") and (
+        methods[method].get("sigma") is None
+    ):
         raise ValueError(
             "Freeze diffusion sigma from development tuning before evaluation"
         )
+
+    # Reject unfrozen or invalid adaptive parameters before starting any worker.
+    if method == "pacmann_adaptive_diffusion":
+        for name in ("sigma", "alpha", "g_base"):
+            value = methods[method].get(name)
+            if (
+                value is None
+                or not math.isfinite(value)
+                or value < 0
+                or (name != "sigma" and value == 0)
+            ):
+                raise ValueError(
+                    "Adaptive diffusion requires finite sigma >= 0, alpha > 0, and g_base > 0"
+                )
 
     # Other methods can already be complete; reject conflicts only for this launch.
     for seed in seeds:

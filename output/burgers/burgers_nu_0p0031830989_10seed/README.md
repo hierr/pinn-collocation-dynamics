@@ -95,6 +95,17 @@ figures from archived checkpoints without training:
 venv/bin/python -m scripts.analysis.diagnose_burgers_displaced_front
 ```
 
+## Adaptive diffusion extension
+
+Ten adaptive diffusion runs are prepared on the same seeds 4000–4009; execution
+has not started. The [extended configuration](../../../config/burgers_nu_0p0031830989_10seed.yaml)
+retains all original scientific settings and appends the selected adaptive method.
+Use the [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+for provenance, execution instructions, reporting, and GPU timing limitations.
+Results will be written to `pacmann_adaptive_diffusion/seed_<seed>/` within this
+campaign. The original five-method results and archived run configurations remain
+unchanged; adaptive per-seed outcomes and aggregates will be added after execution.
+
 ## Per-method results
 
 Final-checkpoint outcomes for every planned seed are shown below. Solution L2 is

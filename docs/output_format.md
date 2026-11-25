@@ -95,6 +95,17 @@ noise component per movement event, before boundary replacement; it is not a
 physical PDE diffusion coefficient. Ordinary `pacmann_adam` is the sigma-zero
 baseline and has no `sigma` field.
 
+For **PACMANN with adaptive diffusion**, the method identifier is
+`pacmann_adaptive_diffusion`. Its settings add `alpha` and `g_base` to constant
+diffusion's base `sigma` and coordinate-Adam parameters. The local noise-amplitude
+multiplier is `1 / sqrt(1 + (abs(du/dx) / (alpha * g_base))**2)`. The sampler
+evaluates the current PINN's spatial derivative before every coordinate substep
+and attenuates noise in both coordinates. Burgers uses the fixed initial-gradient
+maximum `g_base = pi`; reference solutions and their derivatives do not drive
+movement. Domain and `sqrt(steps)` normalization remain unchanged. The historical
+development identifier `pacmann_sharpness_diffusion` remains unchanged on
+`hyperparameter-tuning`; it names the same numerical method before this transfer.
+
 The diffusion callback initializes a persistent local generator using NumPy
 `SeedSequence([selected_seed, 1])`. This convention and the archived NumPy version
 identify the noise stream without extra metadata fields. Sigma zero draws no
@@ -128,6 +139,15 @@ constraints. They have no coordinate-movement steps or diffusion coefficient.
 The top-level `stages` list records completed optimizer stages in execution
 order. Each phase consists of network Adam followed by L-BFGS; optimizer state
 is reset when each stage is compiled.
+
+Adaptive diffusion Adam stages with noise updates also record
+`mean_noise_multiplier` and `half_variance_fraction`. The first is the mean
+noise-amplitude multiplier over all collocation point/substep evaluations in
+that stage. The second is the fraction with `abs(du/dx) >= alpha * g_base`, where
+noise variance is at most half its base value. Both are dimensionless, between
+zero and one, with counters reset each Adam stage. They are absent from L-BFGS
+stages and stages without noise updates. These are activity diagnostics, not
+independent accuracy measurements or uniform averages over physical space-time.
 
 | Field | Type/unit | Meaning |
 | --- | --- | --- |

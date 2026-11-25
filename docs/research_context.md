@@ -214,6 +214,43 @@ comparison using the frozen training and scoring settings. The inspected earlier
 outcomes motivated the method, so this is a follow-up on previously observed
 seeds, not an untouched confirmation. Retain the other methods' original runs.
 
+The implementation is transferred from development source `4b64662` as
+`PacmannAdaptiveDiffusion`, with configuration identifier
+`pacmann_adaptive_diffusion`. The development branch retains its historical
+`PacmannSharpnessDiffusion` / `pacmann_sharpness_diffusion` identifiers and
+artifacts. Only the names change in this transfer, not the numerical rule:
+
+$$
+g_\theta(x,t)=|\partial_x u_\theta(x,t)|,\qquad
+g_{\mathrm{base}}=\max_x|\partial_x u_0(x)|=\pi,\qquad
+\sigma_{\mathrm{eff}}(x,t)=
+\frac{\sigma_0}{\sqrt{1+[g_\theta(x,t)/(\alpha g_{\mathrm{base}})]^2}}.
+$$
+
+The rational variance attenuation is inspired by
+[Perona and Malik (1990)](https://www.sci.utah.edu/~gerig/CS7960-S2010/materials/Perona-Malik/PeronaMalik-PAMI-1990.pdf);
+the PINN sensor and collocation application are proposed adaptations. This
+square-root factor scales noise amplitude in both coordinates; at
+`g_theta = alpha * g_base`, variance is half its base value. Recompute it from
+the current PINN before each coordinate substep. Preserve PACMANN's drift,
+domain-normalized Gaussian noise, seeded stream, cadence, and fixed constraints.
+
+| Viscosity ν | Frozen base sigma | Frozen alpha |
+| --- | ---: | ---: |
+| π/100 | 1e-4 | 10 |
+| 0.01 | 1e-3 | 100 |
+| 0.01/π | 1e-4 | 1 |
+| 0.001 | 1e-6 | 10 |
+
+Alpha was selected by arithmetic mean final global solution relative L2 over
+all three development seeds, with constant diffusion eligible as alpha → infinity.
+Residual error is evaluated at that same selected setting, without retuning.
+These selections do not establish a benefit from local suppression: several
+selected settings retain nearly the full base noise amplitude. Attenuation also
+reduces total injected noise, so a benefit would not isolate spatial localization
+from that reduction. Alpha 100 at ν = 0.01 is the best tested finite boundary
+setting; no further search expansion is part of this evaluation.
+
 There are 40 new runs: ten seeds at each of `pi/100`, `0.01`, `0.01/pi`, and
 `0.001`. At `nu = 0.1`, selection returned constant diffusion, the infinite-alpha
 endpoint; reuse its ten existing outcomes explicitly rather than duplicate them
@@ -224,8 +261,11 @@ Use an RTX 5090 for the new runs. A later matched batch of adaptive diffusion on
 the RTX 5070, with the same settings and ten-way seed concurrency as the earlier
 evaluation, will assess timing under comparable hardware conditions. Until that
 check, keep timings separate by GPU. A check on one workload does not establish
-a universal timing conversion across methods or viscosity regimes. Preparation
-and execution of these batches remain pending.
+a universal timing conversion across methods or viscosity regimes. The
+implementation and configurations are prepared; execution of these batches and
+the later timing check remains pending. The
+[shared extension protocol](../output/burgers/burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+records reproduction instructions and the reporting procedure.
 
 ### Reference characterization and regime coverage
 

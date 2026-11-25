@@ -79,6 +79,17 @@ aggregate results for all five methods follow; consolidated comparisons are in
 [study context](../../../docs/research_context.md#reference-validation-and-current-evidence)
 and the [artifact dictionary](../../../docs/output_format.md).
 
+## Adaptive diffusion extension
+
+Ten adaptive diffusion runs are prepared on the same seeds 4000–4009; execution
+has not started. The [extended configuration](../../../config/burgers_nu_0p01_10seed.yaml)
+retains all original scientific settings and appends the selected adaptive method.
+Use the [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+for provenance, execution instructions, reporting, and GPU timing limitations.
+Results will be written to `pacmann_adaptive_diffusion/seed_<seed>/` within this
+campaign. The original five-method results and archived run configurations remain
+unchanged; adaptive per-seed outcomes and aggregates will be added after execution.
+
 ## Verified outcomes
 
 All 50 retained runs completed without numerical failures. Independent CPU
