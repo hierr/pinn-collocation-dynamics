@@ -11,7 +11,7 @@ from scripts.post_processing.analyze_burgers import analyze_run
 from src.train import ROOT, run_training
 
 # Select the batch order here; the full scientific protocol remains in YAML.
-CONFIG_PATH = ROOT / "config/burgers_nu_0p0031830989_10seed.yaml"
+CONFIG_PATH = ROOT / "config/burgers_nu_0p0031830989_alpha_0p5_10seed.yaml"
 METHODS = ["pacmann_adaptive_diffusion"]
 
 

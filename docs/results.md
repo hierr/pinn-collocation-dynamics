@@ -691,3 +691,49 @@ assessed. Results concern this viscosity, fixed training budget, and per-viscosi
 tuning policy. They do not isolate sharpness as a cause of method differences.
 Existing cross-regime figures retain their declared inputs; this campaign is
 reported separately here.
+
+## Bounded alpha refinement
+
+The accepted development checkpoint `137a091` on `hyperparameter-tuning`
+retains all 72 new screening runs and 24 finalist extensions, plus the 36
+matching earlier outcomes. Each of six finite candidates per viscosity was
+scored on seeds 3000–3005; the two lowest means were extended with 3006–3009.
+Select by arithmetic mean final solution relative L2 across all ten finalist
+seeds, with exact ties favoring larger alpha. Residuals and variability do not
+select alpha. Controller mathematics, base sigma, training budgets, references,
+and scoring grids remained frozen. Full screening tables, per-seed summaries,
+and artifacts remain on the tuning branch; the initial three-seed conclusions
+are retained there separately.
+
+Solution L2 below is percent; residual RMS is unnormalized. All ten development
+outcomes are retained in each row, including large errors.
+
+| ν | α | Solution L2 (%), mean ± sample SD | Median L2 (%) | Residual RMS, mean ± sample SD | Selected |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 0.01/π | 0.5 | 0.077799 ± 0.0362828 | 0.0724477 | 0.00430629 ± 0.00118082 | Yes |
+| 0.01/π | 10 | 0.0925367 ± 0.0593394 | 0.0807971 | 0.0044491 ± 0.00151478 | — |
+| 0.01 | 20 | 0.0227387 ± 0.00584572 | 0.0230059 | 0.0013328 ± 0.000294518 | Yes |
+| 0.01 | 100 | 0.0229158 ± 0.00814031 | 0.0213488 | 0.00133439 ± 0.000225659 | — |
+| 0.001 | 10 | 55.3996 ± 16.5374 | 52.9626 | 4.71422 ± 2.70077 | — |
+| 0.001 | 20 | 41.4803 ± 26.1256 | 35.1461 | 3.75603 ± 2.04166 | Yes |
+
+Freeze alpha 0.5 with sigma₀ = 1e-4 at ν = 0.01/π, and alpha 20 with sigma₀ =
+1e-3 at ν = 0.01 and 1e-6 at ν = 0.001. Alpha 20 narrowly overtook alpha 100
+at ν = 0.01; the decision follows the prescribed mean criterion without
+establishing clear separation. At ν = 0.001, the selected errors range from
+5.17880% to 91.2664%, so successful execution still does not imply reliable
+solution recovery under the fixed budget.
+
+The refinement used two RTX 5090 GPUs, with one viscosity sweep on one and
+two sharing the other. Alpha batches were sequential within each sweep;
+screening used three or six concurrent seeds per batch and finalist extensions
+used four. Keep timings separate from the historical RTX 5070 evaluations.
+
+The [frozen follow-up protocol](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+prepares 30 evaluation runs on seeds 4000–4009; none have started. The earlier
+alpha 1 evaluation at ν = 0.01/π remains retained. These development results
+do not establish evaluation improvement or a local-attenuation advantage.
+Previously inspected evaluation outcomes motivated refinement, limiting
+confirmation claims. The constant endpoint at ν = 0.1 is retained, and π/100
+is excluded from this extension. No further search expansion or controller
+change is part of the accepted round.

@@ -225,3 +225,13 @@ four of ten paired solution errors and two of ten residual errors. The
 retains these unfavorable outcomes, variability, and the seven paired contrasts.
 Reference limitations and unmeasured feature-region errors limit broader
 sharpness conclusions.
+
+## Refined adaptive diffusion extension
+
+A ten-seed adaptive diffusion batch is prepared at ν = 0.001, with
+**alpha = 20, sigma₀ = 1e-6**, selected in tuning checkpoint `137a091`.
+It uses seeds 4000–4009 and the existing frozen controls, reference, and scoring
+grids. Training has not started; outputs will be added under
+`pacmann_adaptive_diffusion/`, preserving the five completed method directories.
+The [shared refined protocol](../burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+gives reproduction instructions, execution conditions, reporting, and limitations.

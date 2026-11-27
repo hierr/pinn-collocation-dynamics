@@ -48,9 +48,8 @@ settings while diffusion is locally tuned; disclose that tuning policy.
 
 Use the [documented environment](../../../README.md#setup-and-execution).
 Select `config/burgers_nu_0p01_10seed.yaml` through `CONFIG_PATH` and the
-required method batches through `METHODS` in the runner. The committed runner
-selects the two PACMANN methods; the three baseline method directories are
-already retained in this campaign. For a full repetition, select all five
+required method batches through `METHODS` in the runner. The original five
+method directories are already retained in this campaign. For a full repetition, select all five
 methods in the order listed above and use a copy of the YAML with a new campaign
 name.
 Execute from the repository root:
@@ -231,3 +230,13 @@ or a sharpness-dependent effect. The reference passed structural and loader
 checks without independent numerical-accuracy certification at this viscosity.
 The three baseline sampling methods retain upstream settings while diffusion
 was tuned on separate development seeds.
+
+## Refined adaptive diffusion extension
+
+A ten-seed adaptive diffusion batch is prepared at ν = 0.01, with
+**alpha = 20, sigma₀ = 1e-3**, selected in tuning checkpoint `137a091`.
+It uses seeds 4000–4009 and the existing frozen controls, reference, and scoring
+grids. Training has not started; outputs will be added under
+`pacmann_adaptive_diffusion/`, preserving the five completed method directories.
+The [shared refined protocol](../burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+gives reproduction instructions, execution conditions, reporting, and limitations.

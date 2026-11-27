@@ -35,7 +35,7 @@ def test_frozen_nu001_protocol_matches_accepted_controls(tmp_path, monkeypatch):
         expected_methods["pacmann_diffusion"], sigma=1e-6
     )
     expected_methods["pacmann_adaptive_diffusion"] = dict(
-        expected_methods["pacmann_adaptive_diffusion"], sigma=1e-6
+        expected_methods["pacmann_adaptive_diffusion"], sigma=1e-6, alpha=20.0
     )
     assert config["methods"] == expected_methods
 
@@ -60,9 +60,9 @@ def test_frozen_nu001_protocol_matches_accepted_controls(tmp_path, monkeypatch):
     ("tag", "alpha", "sigma"),
     [
         ("0p031415927", 10.0, 1e-4),
-        ("0p01", 100.0, 1e-3),
+        ("0p01", 20.0, 1e-3),
         ("0p0031830989", 1.0, 1e-4),
-        ("0p001", 10.0, 1e-6),
+        ("0p001", 20.0, 1e-6),
     ],
 )
 def test_adaptive_protocol_matches_archived_evaluation(tag, alpha, sigma):
@@ -98,6 +98,30 @@ def test_nu01_reuses_constant_endpoint():
     )
     assert "pacmann_adaptive_diffusion" not in config["methods"]
     assert config["methods"]["pacmann_diffusion"]["sigma"] == 1e-5
+
+
+def test_refined_sharp_protocol_preserves_the_initial_alpha_one_batch():
+    """Give alpha 0.5 an unused campaign while retaining alpha 1 and matched controls."""
+    original = yaml.safe_load(
+        (runner.ROOT / "config/burgers_nu_0p0031830989_10seed.yaml").read_text()
+    )
+    refined = yaml.safe_load(
+        (
+            runner.ROOT
+            / "config/burgers_nu_0p0031830989_alpha_0p5_10seed.yaml"
+        ).read_text()
+    )
+    assert original["methods"]["pacmann_adaptive_diffusion"]["alpha"] == 1.0
+    assert refined["campaign"] == "burgers_nu_0p0031830989_alpha_0p5_10seed"
+    for field in ("seeds", "problem", "network", "training", "evaluation"):
+        assert refined[field] == original[field]
+    assert refined["seeds"] == list(range(4000, 4010))
+    assert refined["methods"] == {
+        "pacmann_adaptive_diffusion": dict(
+            original["methods"]["pacmann_adaptive_diffusion"], alpha=0.5
+        )
+    }
+    assert runner.CONFIG_PATH.name == "burgers_nu_0p0031830989_alpha_0p5_10seed.yaml"
 
 
 @pytest.fixture

@@ -235,7 +235,7 @@ square-root factor scales noise amplitude in both coordinates; at
 the current PINN before each coordinate substep. Preserve PACMANN's drift,
 domain-normalized Gaussian noise, seeded stream, cadence, and fixed constraints.
 
-| Viscosity ν | Frozen base sigma | Frozen alpha |
+| Viscosity ν | Frozen base sigma | Initial three-seed alpha |
 | --- | ---: | ---: |
 | π/100 | 1e-4 | 10 |
 | 0.01 | 1e-3 | 100 |
@@ -300,15 +300,29 @@ extension while retaining its earlier results: it provides an intermediate
 reference regime, with limited additional distinction for the current comparison.
 Do not expand the candidate grids or change the controller within this round.
 
-After selection completes at a viscosity, freeze its alpha and evaluate on the
-existing paired seeds 4000–4009; selections at other viscosities can finish
-independently. Retain their fixed grids and decision rules as evaluation results
-arrive. Reuse the completed `nu = 0.01/pi`, alpha 1 evaluation if it remains the
-selected setting. If another alpha is selected, preserve that original batch and
-give the new evaluation a distinct retained destination. The phase requires
-20–30 new evaluation runs, depending on reuse. Numerical failures follow the
-existing retention and recovery policy; the selection requires all planned
-outcomes and must not silently omit failed seeds.
+The refinement completed all **96 new development runs** at
+`hyperparameter-tuning` checkpoint `137a091`, retaining the 36 matching earlier
+outcomes and all archived seed rosters. The accepted selections are:
+
+| Viscosity ν | Frozen base sigma | Selected alpha |
+| --- | ---: | ---: |
+| 0.01/π | 1e-4 | 0.5 |
+| 0.01 | 1e-3 | 20 |
+| 0.001 | 1e-6 | 20 |
+
+At `nu = 0.01`, alpha 20 narrowly led alpha 100 after extension to ten seeds.
+At `nu = 0.001`, large and variable errors remain despite selecting the lower
+finalist mean. See the [accepted development results](results.md#bounded-alpha-refinement).
+No controller change or further candidate expansion is part of this round.
+
+The [frozen follow-up](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+is prepared for **30 runs on paired evaluation seeds 4000–4009**, with no
+training started. At `nu = 0.01` and `0.001`, add the adaptive method to the
+existing campaigns. At `nu = 0.01/pi`, preserve the completed alpha 1 batch and
+evaluate alpha 0.5 in `burgers_nu_0p0031830989_alpha_0p5_10seed`. Keep the other
+methods' original outcomes, fixed grids, and training settings. Their already
+inspected seeds make this an exploratory follow-up rather than untouched
+confirmation. Retain all planned outcomes and follow the recovery policy.
 
 ### Reference characterization and regime coverage
 

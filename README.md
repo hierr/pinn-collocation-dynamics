@@ -46,9 +46,13 @@ residual errors. See the [evaluation results](docs/results.md#frozen-evaluation-
 
 The [adaptive diffusion follow-up](docs/research_context.md#planned-adaptive-diffusion-follow-up)
 has completed ten runs at 0.01/π, with no overall improvement at the initial
-selected setting. A [bounded alpha refinement](docs/research_context.md#bounded-alpha-refinement)
-will use six development seeds per candidate at 0.01/π, 0.01, and 0.001, then
-extend the two leading candidates per viscosity to ten seeds before selection.
+selected setting. The [bounded alpha refinement](docs/research_context.md#bounded-alpha-refinement)
+completed 96 new development runs in tuning checkpoint `137a091`, selecting
+**alpha 0.5 at 0.01/π and alpha 20 at 0.01 and 0.001**. The two leading
+six-seed candidates per viscosity were extended to ten development seeds.
+The [refined evaluation protocol](output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+prepares 30 runs on paired seeds 4000–4009; none have started. The original
+alpha 1 evaluation remains retained in its original campaign.
 At ν = 0.1, retain the existing constant-diffusion endpoint; π/100 is excluded
 from this refinement. Implementation comes from development source `4b64662`,
 with initial selections recorded in `hyperparameter-tuning` checkpoint `42bce04`.
@@ -82,8 +86,9 @@ READMEs belong alongside retained runs; see the [artifact dictionary](docs/outpu
 Use Python 3.12 and uv with the local `venv`; conda is unnecessary for this
 wheel-based stack. `pyproject.toml` and `uv.lock` pin DeepXDE 1.14.0 and PyTorch
 2.7.1 with CUDA 12.8 wheels. The backend is PyTorch with float64. Reported PINN
-development and evaluation campaigns used an NVIDIA GeForce RTX 5070; the
-development environment used Python 3.12.12 and driver 617.42. Each run records
+development and original five-method evaluation campaigns used an NVIDIA GeForce
+RTX 5070; adaptive diffusion development and its first follow-up used an RTX 5090.
+The original development environment used Python 3.12.12 and driver 617.42. Each run records
 its device and dependency versions. The lockfile specifies the software stack;
 campaign READMEs specify concurrency and timing conditions. Commands below assume
 the repository root and use the project environment `venv`.
