@@ -37,6 +37,13 @@ direct speed comparisons against the historical controls.
 
 ## Reproduction
 
+This section reproduces the initial 60-run design at source revision `4b64662`.
+Use that source and its original three-seed configurations for these commands.
+The current runner implements the later
+[bounded refinement](../../../../docs/research_context.md#bounded-alpha-refinement);
+its active grids and seed blocks differ. Original run configurations and numerical
+records remain unchanged.
+
 From the repository root, use the documented pinned environment. Select the
 allocated GPU below. Each process overrides only the runner's execution selectors;
 scientific settings remain in the complete YAMLs and are archived per run.
@@ -59,7 +66,7 @@ set `NU_TAG` for one viscosity and
 `ACTION = "summarize"` in the tuning runner to print all paired outcomes and
 the selection; this reporting action never retrains or rewrites scientific artifacts.
 
-## Final outcomes
+## Initial three-seed outcomes
 
 All three planned development seeds completed. Solution relative L2 is reported
 in percent; PDE-residual RMS is unnormalized. Aggregates retain every seed and

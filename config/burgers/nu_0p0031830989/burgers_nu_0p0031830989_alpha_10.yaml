@@ -1,6 +1,6 @@
 # Development: smooth gradient-dependent noise; tune alpha, retain base sigma.
 campaign: alpha_10
-seeds: [3000, 3001, 3002]
+seeds: [3000, 3001, 3002, 3003, 3004, 3005]
 problem:
   reference_path: data/burgers_dataset/burgers_nu_0p0031830989_N1024.npz
   x_bounds: [-1.0, 1.0]

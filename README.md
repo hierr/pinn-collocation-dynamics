@@ -8,27 +8,36 @@ branches, citing the source commit, rather than merging entire workstreams.
 
 ## Current development campaign
 
-The adaptive diffusion development sweep completed all 60 planned runs: four
-finite alpha values at five Burgers viscosities, using paired seeds 3000–3002
-and each viscosity's selected base sigma. PACMANN with adaptive diffusion
-attenuates noise using the PINN's local spatial gradient; constant diffusion
-remains an eligible endpoint. The [development protocol](docs/research_context.md#adaptive-diffusion-development)
-defines the method and selection rule. The [results](docs/results.md#adaptive-diffusion-development)
-report the selected settings, seed variability, and solution/residual tradeoffs.
-These are development selections; fresh-seed evaluation has not started.
+The [bounded alpha refinement](docs/research_context.md#bounded-alpha-refinement),
+transferred from accepted main checkpoint `3966c3b`, is prepared and has not
+started. Screen six finite alpha candidates per viscosity on seeds 3000–3005,
+then extend the two leading candidates to seeds 3000–3009 before selection.
+The three viscosities are `0.01/pi`, `0.01`, and `0.001`; base sigma and all other
+scientific controls remain frozen. Existing outcomes reduce the new work to
+72 screening runs and 24 finalist runs. No new control runs are required.
+
+The initial development sweep completed all 60 planned runs: four finite alpha
+values at five viscosities on paired seeds 3000–3002. Its
+[protocol](docs/research_context.md#adaptive-diffusion-development) and
+[results](docs/results.md#adaptive-diffusion-development) retain the original
+constant-endpoint selection and numerical summaries. The subsequent ten-seed
+`nu = 0.01/pi`, alpha 1 evaluation on `main` did not show an overall improvement,
+motivating the present refinement. All earlier results remain retained.
 
 The completed sigma sweeps and their artifacts remain on this branch; their
 [results](docs/results.md) include the `nu = 0.001` selection of **sigma = 1e-6**.
 Frozen evaluations and subsequent cross-regime analyses are maintained on `main`.
 
-Tune separately at each Burgers viscosity, then evaluate the frozen settings
-for solution and independent PDE-residual error on ten new seeds. The
+Tune separately at each selected viscosity, then assess frozen settings for
+solution and independent PDE-residual error on paired evaluation seeds 4000–4009.
+Those outcomes have already been inspected in the study; this follow-up does
+not constitute untouched confirmation. The
 [study decisions](docs/research_context.md#accepted-controls-and-evaluation-policy)
 record the accepted controls; [results](docs/results.md) will consolidate outcomes.
 
 ## Setup and execution
 
-Use Python 3.12 and the existing uv-managed local `venv`; conda is unnecessary.
+Use Python 3.12 and the existing uv-managed local `venv`.
 The locked stack includes DeepXDE 1.14.0 and PyTorch 2.7.1 with CUDA 12.8
 wheels. The preceding sigma sweeps used Python 3.12.12 and an NVIDIA GeForce
 RTX 5070 (12 GB, driver 617.42). Adaptive diffusion runs used Python 3.12.16
@@ -45,32 +54,51 @@ VIRTUAL_ENV="$PWD/venv" uv sync --active --locked
 
 ### Adaptive diffusion development
 
-Select `NU_TAG` and `ACTION` in
-`scripts/run_experiments/run_burgers_alpha_tuning.py`. The available viscosity
-tags are `0p1`, `0p031415927`, `0p01`, `0p0031830989`, and `0p001`.
-The default `ACTION = "check"` verifies the selected viscosity's configurations,
-archived controls, and unused destinations without training or writing outputs:
+Select `NU_TAG`, `STAGE`, and `ACTION` in
+`scripts/run_experiments/run_burgers_alpha_tuning.py`. Available viscosity tags
+are `0p0031830989`, `0p01`, and `0p001`. The defaults select `nu = 0.01/pi`,
+`STAGE = "screen"`, and `ACTION = "check"`. Checking verifies configurations,
+reused original outcomes, and unused execution destinations without training or
+writing outputs:
 
 ```bash
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 venv/bin/python -m scripts.run_experiments.run_burgers_alpha_tuning
 ```
 
-Each viscosity has four complete `*_alpha_*.yaml` configurations under its
+Each active viscosity has six complete `*_alpha_*.yaml` configurations under its
 `config/burgers/nu_*/` directory. They retain the selected sigma and introduce
 `alpha` and the fixed initial-gradient scale `g_base`. Retained outputs follow
 `output/burgers/nu_*/alpha_*/pacmann_sharpness_diffusion/seed_<seed>/`.
 The saved identifier `pacmann_sharpness_diffusion` denotes PACMANN with
 adaptive diffusion; it is retained for artifact and configuration compatibility.
-The two archived controls are read from their existing `sigma_*` campaigns.
+Only finite adaptive candidates participate in this selection. Historical
+three-seed run configurations remain unchanged; their scientific settings must
+match the expanded plans, allowing only the documented seed-roster extension.
 
-After execution is separately approved, `ACTION = "run"` launches the four
-candidate batches sequentially, with three concurrent seeds per batch. It
-checks all destinations before the first launch and never reruns controls.
-`ACTION = "summarize"` reads the saved outcomes and prints the per-seed and
-aggregate comparison without training or writing files. Use it for the completed
-campaigns; `check` and `run` require unused destinations. No search expansion is
-automatic; campaign READMEs are maintained manually with retained outputs.
+After execution is separately approved, screening with `ACTION = "run"`
+launches alpha batches sequentially. Original alpha values `0.1, 1, 10, 100`
+run only seeds 3003–3005; the two new values run seeds 3000–3005. Seeds within
+each batch run concurrently. All selected destinations are checked before the
+first batch; occupied runs are never skipped, overwritten, or retried.
+
+With `ACTION = "summarize"`, the runner prints every seed and its solution and
+residual metrics. Complete screening ranks candidates by mean final solution
+relative L2, with exact ties favoring larger alpha. It reports the two leading
+candidates; residuals do not affect their selection. Incomplete or failed planned
+outcomes block ranking.
+
+For the later finalist stage, extend only those two candidates' YAML seed lists
+to 3000–3009 and set `STAGE = "finalists"`. The runner derives the finalists
+from the complete six-seed screen and checks the promoted YAMLs. Check mode then
+verifies the unused destinations for seeds 3006–3009; run mode executes only
+those four additional seeds per finalist. Summarization selects between the two
+using all ten outcomes. Other candidates retain six-seed results.
+
+No search expansion is automatic. Preserve any numerical failures and review
+them under the recovery policy; do not rank a successful subset. Campaign
+READMEs remain manually authored. The accepted constant endpoint at `nu = 0.1`
+and the earlier `pi/100` results are retained outside this refinement.
 
 ### Previous sigma sweeps
 

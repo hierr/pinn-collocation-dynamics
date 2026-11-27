@@ -1,4 +1,4 @@
-"""Check, run, or summarize one viscosity's sharpness-controller development."""
+"""Check, run, or summarize the six-seed screen and ten-seed alpha finalists."""
 
 import hashlib
 import json
@@ -10,89 +10,83 @@ import yaml
 from scripts.run_experiments import run_burgers_campaign as campaign
 from src.train import ROOT
 
-# Select one viscosity and action here; candidate settings remain in complete YAMLs.
+# Select execution here; complete scientific settings remain in the YAMLs.
 ACTION = "check"
 NU_TAG = "0p0031830989"
-BASE_SIGMAS = {
-    "0p1": "1e-5",
-    "0p031415927": "1e-4",
-    "0p01": "1e-3",
-    "0p0031830989": "1e-4",
-    "0p001": "1e-6",
+STAGE = "screen"  # "finalists" requires the complete six-seed screen.
+ALPHA_GRIDS = {
+    "0p0031830989": (0.1, 0.5, 1, 3, 10, 100),
+    "0p01": (0.1, 1, 10, 20, 50, 100),
+    "0p001": (0.1, 1, 5, 10, 20, 100),
 }
+BASE_SIGMAS = {"0p0031830989": 1e-4, "0p01": 1e-3, "0p001": 1e-6}
 METHOD = "pacmann_sharpness_diffusion"
+ORIGINAL_ALPHAS = (0.1, 1, 10, 100)
+ORIGINAL_SEEDS = list(range(3000, 3003))
+SCREEN_SEEDS = list(range(3000, 3006))
+FINALIST_SEEDS = list(range(3000, 3010))
 
 
 def load_configurations(nu_tag):
-    """Return PACMANN, constant diffusion, and the four finite-alpha settings."""
+    """Return this viscosity's six finite-alpha configurations in ascending order."""
     directory = ROOT / "config/burgers" / f"nu_{nu_tag}"
-    prefix = f"burgers_nu_{nu_tag}"
-    filenames = [
-        f"{prefix}_sigma_0.yaml",
-        f"{prefix}_sigma_{BASE_SIGMAS[nu_tag]}.yaml",
-        *[f"{prefix}_alpha_{tag}.yaml" for tag in ("0p1", "1", "10", "100")],
-    ]
-    return [yaml.safe_load((directory / name).read_text()) for name in filenames]
+    configs = []
+    for alpha in ALPHA_GRIDS[nu_tag]:
+        alpha_tag = f"{alpha:g}".replace(".", "p")
+        path = directory / f"burgers_nu_{nu_tag}_alpha_{alpha_tag}.yaml"
+        configs.append(yaml.safe_load(path.read_text()))
+    return configs
 
 
 def check_tuning_configs(configs):
-    """Reject unmatched scientific controls, base sigma, or gradient normalization."""
-    if len(configs) < 3:
-        raise ValueError("Expected PACMANN, constant diffusion, and finite alphas")
-    baseline, constant = configs[:2]
-    if list(baseline["methods"]) != ["pacmann_adam"] or list(constant["methods"]) != [
-        "pacmann_diffusion"
-    ]:
-        raise ValueError("The first two settings must be the archived controls")
-    sigma = constant["methods"]["pacmann_diffusion"]["sigma"]
-    if not math.isfinite(sigma) or sigma <= 0:
-        raise ValueError("The frozen base sigma must be finite and positive")
-    seeds = baseline["seeds"]
-    if (
-        not seeds
-        or len(set(seeds)) != len(seeds)
-        or any(type(seed) is not int or seed < 0 for seed in seeds)
-    ):
-        raise ValueError("Development seeds must be distinct nonnegative integers")
-
-    # All variations share training/evaluation controls and coordinate-Adam settings.
-    campaigns, previous_alpha = set(), 0.0
-    for index, config in enumerate(configs):
+    """Reject an altered grid, unmatched scientific controls, or invalid seed roster."""
+    baseline = configs[0]
+    nu_tag = f"{baseline['problem']['viscosity']:.8g}".replace(".", "p")
+    alphas = [config["methods"].get(METHOD, {}).get("alpha") for config in configs]
+    if alphas != list(ALPHA_GRIDS[nu_tag]):
+        raise ValueError("Configurations must retain the approved finite-alpha grid")
+    campaigns = set()
+    for config in configs:
         if config["campaign"] in campaigns:
             raise ValueError("Candidate campaigns must have distinct names")
         campaigns.add(config["campaign"])
-        for field in ("seeds", "problem", "network", "training", "evaluation"):
+        for field in ("problem", "network", "training", "evaluation"):
             if config[field] != baseline[field]:
                 raise ValueError(f"Unmatched tuning control: {field}")
-        method = ("pacmann_adam", "pacmann_diffusion")[index] if index < 2 else METHOD
-        if list(config["methods"]) != [method]:
-            raise ValueError("Each setting must select its one expected method")
-        sampling = dict(config["methods"][method])
-        if index > 0 and sampling.pop("sigma") != sigma:
+        if config["seeds"] not in (SCREEN_SEEDS, FINALIST_SEEDS):
+            raise ValueError(
+                "Candidates require the six- or ten-seed development roster"
+            )
+        if list(config["methods"]) != [METHOD]:
+            raise ValueError(
+                "Only finite adaptive-diffusion candidates belong in selection"
+            )
+        sampling = dict(config["methods"][METHOD])
+        sampling.pop("alpha")
+        if sampling.pop("sigma") != BASE_SIGMAS[nu_tag]:
             raise ValueError("Alpha tuning must retain the frozen base sigma")
-        if index > 1:
-            alpha, g_base = sampling.pop("alpha"), sampling.pop("g_base")
-            if not math.isfinite(alpha) or alpha <= previous_alpha:
-                raise ValueError("Finite alphas must be positive and increasing")
-            if not math.isclose(g_base, math.pi, rel_tol=1e-12, abs_tol=0):
-                raise ValueError("Burgers g_base must equal the initial maximum pi")
-            previous_alpha = alpha
-        if sampling != baseline["methods"]["pacmann_adam"]:
-            raise ValueError("Coordinate-Adam settings must match ordinary PACMANN")
+        if not math.isclose(sampling.pop("g_base"), math.pi, rel_tol=1e-12, abs_tol=0):
+            raise ValueError("Burgers g_base must equal the initial maximum pi")
+        drift = {
+            key: value
+            for key, value in baseline["methods"][METHOD].items()
+            if key not in ("alpha", "sigma", "g_base")
+        }
+        if sampling != drift:
+            raise ValueError("Coordinate-Adam settings must match across candidates")
 
 
-def read_results(configs):
-    """Read planned outcomes and verify saved settings, data, and environment."""
+def read_results(configs, seeds):
+    """Read the requested seed block, verifying saved science and provenance."""
     reference = ROOT / configs[0]["problem"]["reference_path"]
     fingerprint = hashlib.sha256(reference.read_bytes()).hexdigest()
     rows: list[dict] = []
     provenance = None
-    for index, config in enumerate(configs):
-        method = next(iter(config["methods"]))
-        alpha = config["methods"][method]["alpha"] if index > 1 else None
-        label = ("PACMANN", "constant")[index] if index < 2 else f"alpha={alpha:g}"
+    for config in configs:
+        if any(seed not in config["seeds"] for seed in seeds):
+            raise ValueError("Requested seeds must belong to the configured roster")
+        alpha = config["methods"][METHOD]["alpha"]
         row: dict = {
-            "label": label,
             "alpha": alpha,
             "errors": {},
             "residuals": {},
@@ -100,13 +94,13 @@ def read_results(configs):
             "pending": [],
         }
         nu_tag = f"{config['problem']['viscosity']:.8g}".replace(".", "p")
-        for seed in config["seeds"]:
+        for seed in seeds:
             run = (
                 ROOT
                 / "output/burgers"
                 / f"nu_{nu_tag}"
                 / config["campaign"]
-                / method
+                / METHOD
                 / f"seed_{seed}"
             )
             status_path = run / "status.json"
@@ -131,10 +125,17 @@ def read_results(configs):
                 row["pending"].append(seed)
                 continue
 
-            # Historical campaign directories were renamed without rewriting artifacts.
+            # Only the documented seed-roster extensions and historical directory labels vary.
             saved = yaml.safe_load((run / "config.yaml").read_text())
-            saved["campaign"] = config["campaign"]
-            if saved != dict(config, selected_method=method, selected_seed=seed):
+            saved_seeds = saved["seeds"]
+            if (
+                saved_seeds not in (ORIGINAL_SEEDS, SCREEN_SEEDS, FINALIST_SEEDS)
+                or seed not in saved_seeds
+                or any(value not in config["seeds"] for value in saved_seeds)
+            ):
+                raise ValueError(f"Archived seed roster differs: {run}")
+            saved["campaign"], saved["seeds"] = config["campaign"], config["seeds"]
+            if saved != dict(config, selected_method=METHOD, selected_seed=seed):
                 raise ValueError(f"Archived configuration differs: {run}")
             metadata = json.loads((run / "metadata.json").read_text())
             if metadata["dataset_sha256"] != fingerprint:
@@ -161,8 +162,8 @@ def read_results(configs):
 
 
 def summarize_tuning(rows, seeds):
-    """Print all outcomes and return the solution-error-selected strategy, if complete."""
-    print("Setting | Seed: solution L2 (%), residual RMS | Failed | Pending")
+    """Print every outcome and return complete candidates ranked by mean solution error."""
+    print("Alpha | Seed: solution L2 (%), residual RMS | Failed | Pending")
     for row in rows:
         values = "; ".join(
             f"{seed}: {100 * row['errors'][seed]:.6g}, {row['residuals'][seed]:.6g}"
@@ -170,72 +171,100 @@ def summarize_tuning(rows, seeds):
             else f"{seed}: unavailable"
             for seed in seeds
         )
-        print(f"{row['label']} | {values} | {row['failed']} | {row['pending']}")
+        print(f"{row['alpha']:g} | {values} | {row['failed']} | {row['pending']}")
     if any(len(row["errors"]) != len(seeds) for row in rows):
-        print("No selection: all planned candidates and controls must complete.")
+        print("No selection: all planned candidate outcomes must be available.")
         return None
 
-    # Paired differences retain every seed; residuals do not select another alpha.
-    print(
-        "Setting | Mean L2 (%) ± SD | Mean L2 change vs constant (pp) / lower pairs | Mean residual ± SD | Mean residual change vs constant / lower pairs"
-    )
-    constant = rows[1]
+    # Keep every seed, including large errors; residuals never determine the ranking.
+    print("Alpha | Mean L2 (%) ± SD | Median L2 (%) | Mean residual ± SD")
     for row in rows:
-        errors = [row["errors"][seed] for seed in seeds]
-        residuals = [row["residuals"][seed] for seed in seeds]
-        error_changes = [
-            row["errors"][seed] - constant["errors"][seed] for seed in seeds
-        ]
-        residual_changes = [
-            row["residuals"][seed] - constant["residuals"][seed] for seed in seeds
-        ]
-        error_sd = statistics.stdev(errors) if len(seeds) > 1 else 0
-        residual_sd = statistics.stdev(residuals) if len(seeds) > 1 else 0
-        print(
-            f"{row['label']} | {100 * statistics.mean(errors):.6g} ± {100 * error_sd:.6g} | "
-            f"{100 * statistics.mean(error_changes):+.6g} / {sum(value < 0 for value in error_changes)}/{len(seeds)} | "
-            f"{statistics.mean(residuals):.6g} ± {residual_sd:.6g} | "
-            f"{statistics.mean(residual_changes):+.6g} / {sum(value < 0 for value in residual_changes)}/{len(seeds)}"
+        errors, residuals = (
+            list(row["errors"].values()),
+            list(row["residuals"].values()),
         )
-    winner = min(
-        rows[1:],
-        key=lambda row: (
-            statistics.mean(row["errors"].values()),
-            -math.inf if row["alpha"] is None else -row["alpha"],
-        ),
-    )
-    print(
-        f"Selected strategy: {winner['label']} (constant represents alpha → infinity)."
-    )
-    if winner is rows[2] or winner is rows[-1]:
         print(
-            "Finite boundary winner: report the tested range; no automatic expansion."
+            f"{row['alpha']:g} | {100 * statistics.mean(errors):.6g} ± {100 * statistics.stdev(errors):.6g} | "
+            f"{100 * statistics.median(errors):.6g} | {statistics.mean(residuals):.6g} ± {statistics.stdev(residuals):.6g}"
         )
-    return winner
+    return sorted(
+        rows, key=lambda row: (statistics.mean(row["errors"].values()), -row["alpha"])
+    )
 
 
 def main():
-    """Check readiness by default, or explicitly run/summarize the selected viscosity."""
-    if ACTION not in ("check", "run", "summarize"):
-        raise ValueError("ACTION must be 'check', 'run', or 'summarize'")
+    """Check readiness, execute explicit seed extensions, or summarize one stage."""
+    if ACTION not in ("check", "run", "summarize") or STAGE not in (
+        "screen",
+        "finalists",
+    ):
+        raise ValueError("Select check/run/summarize and screen/finalists")
     configs = load_configurations(NU_TAG)
     check_tuning_configs(configs)
-    rows = read_results(configs)
+    screen_rows = read_results(configs, SCREEN_SEEDS)
+    if STAGE == "finalists":
+        ranked = summarize_tuning(screen_rows, SCREEN_SEEDS)
+        if ranked is None:
+            raise ValueError("Complete the six-seed screen before preparing finalists")
+        finalists = [row["alpha"] for row in ranked[:2]]
+        configs = [
+            config
+            for config in configs
+            if config["methods"][METHOD]["alpha"] in finalists
+        ]
+        if any(config["seeds"] != FINALIST_SEEDS for config in configs):
+            raise ValueError("Extend the two finalist YAML seed rosters to 3000–3009")
+        seeds = FINALIST_SEEDS
+        launches = [(config, FINALIST_SEEDS[len(SCREEN_SEEDS) :]) for config in configs]
+        rows = read_results(configs, seeds)
+    else:
+        seeds, rows = SCREEN_SEEDS, screen_rows
+        launches = [
+            (
+                config,
+                SCREEN_SEEDS[len(ORIGINAL_SEEDS) :]
+                if config["methods"][METHOD]["alpha"] in ORIGINAL_ALPHAS
+                else SCREEN_SEEDS,
+            )
+            for config in configs
+        ]
+
     if ACTION in ("check", "run"):
-        if any(len(row["errors"]) != len(configs[0]["seeds"]) for row in rows[:2]):
-            raise ValueError("Both archived controls must be complete before execution")
-        for config in configs[2:]:
-            campaign.check_campaign(config, METHOD)
+        if STAGE == "screen":
+            if any(config["seeds"] != SCREEN_SEEDS for config in configs):
+                raise ValueError("Screening YAMLs must retain seeds 3000–3005")
+            originals = [
+                config
+                for config in configs
+                if config["methods"][METHOD]["alpha"] in ORIGINAL_ALPHAS
+            ]
+            if any(
+                len(row["errors"]) != len(ORIGINAL_SEEDS)
+                for row in read_results(originals, ORIGINAL_SEEDS)
+            ):
+                raise ValueError(
+                    "Original three-seed candidate outcomes must be complete"
+                )
+        # Reject all occupied destinations before launching the first alpha batch.
+        for config, execution_seeds in launches:
+            campaign.check_campaign(dict(config, seeds=execution_seeds), METHOD)
+            print(
+                f"Alpha {config['methods'][METHOD]['alpha']:g}: launch seeds {execution_seeds}"
+            )
         print(
-            f"Ready: nu_{NU_TAG}, {len(configs) - 2} alphas, "
-            f"{len(configs[0]['seeds'])} paired seeds, archived controls verified."
+            f"Ready: nu_{NU_TAG}, {STAGE}, {sum(len(block) for _, block in launches)} new runs"
         )
     if ACTION == "run":
-        for config in configs[2:]:
-            campaign.run_campaign(config, METHOD)
-        rows = read_results(configs)
+        for config, execution_seeds in launches:
+            campaign.run_campaign(config, METHOD, seeds=execution_seeds)
+        rows = read_results(configs, seeds)
     if ACTION != "check":
-        summarize_tuning(rows, configs[0]["seeds"])
+        ranked = summarize_tuning(rows, seeds)
+        if ranked is not None:
+            selected = ranked[:2] if STAGE == "screen" else ranked[:1]
+            label = "Screen finalists" if STAGE == "screen" else "Selected alpha"
+            values = ", ".join(f"{row['alpha']:g}" for row in selected)
+            print(f"{label}: [{values}]; no automatic expansion")
 
 
 if __name__ == "__main__":

@@ -212,10 +212,55 @@ This design tests a calibration procedure applied separately to each regime,
 with base sigma fixed; it does not test transfer of one alpha or joint optimality
 of sigma and alpha. Attenuation also reduces the overall injected noise, so an
 accuracy improvement would not isolate the benefit of spatial localization from
-the benefit of reducing noise. Selection can favor constant diffusion. Fresh-seed
-evaluation, execution order, and dispatch remain a separate, unstarted step.
-The inspected evaluation seeds motivated this proposal and cannot provide
-untouched confirmation of adaptive diffusion.
+the benefit of reducing noise. The initial selection could favor constant
+diffusion. The subsequent ten-seed evaluation at `nu = 0.01/pi`, alpha 1 is
+retained on `main` at checkpoint `3966c3b` and did not show an overall improvement.
+The inspected evaluation seeds motivated the method and cannot provide untouched
+confirmation of adaptive diffusion.
+
+#### Bounded alpha refinement
+
+This procedure is transferred from accepted main checkpoint `3966c3b`.
+
+The initial three-seed selection did not characterize the large-error outcomes
+seen in the ten-seed follow-up. Refine alpha with more replication before
+changing the attenuation formula or introducing a warm-up. Keep the current
+controller, the previously selected base sigma, training budgets, reference data,
+and evaluation policy unchanged. This is scientific development informed by
+previously inspected evaluation outcomes.
+
+| Viscosity ν | Alpha candidates | Frozen base sigma |
+| --- | --- | ---: |
+| 0.01/π | 0.1, 0.5, 1, 3, 10, 100 | 1e-4 |
+| 0.01 | 0.1, 1, 10, 20, 50, 100 | 1e-3 |
+| 0.001 | 0.1, 1, 5, 10, 20, 100 | 1e-6 |
+
+First evaluate every candidate on the same six development seeds, 3000–3005,
+reusing the three completed outcomes where scientific settings match. At each
+viscosity, rank candidates by arithmetic mean final global solution relative L2.
+Extend the two leading candidates with seeds 3006–3009 and select between those
+two using all ten development outcomes. Other candidates retain their six-seed
+screening results. Preserve every planned outcome, including large errors;
+medians and paired differences describe variability without replacing the mean
+selection criterion. Residual RMS uses the solution-error-selected setting.
+There are 72 new screening runs and 24 additional finalist runs. No additional
+ordinary PACMANN or constant-diffusion development runs are part of this phase.
+
+Keep the accepted constant-diffusion endpoint at `nu = 0.1`, reusing its ten
+evaluation outcomes. Exclude `pi/100` from this refinement and adaptive evaluation
+extension while retaining its earlier results: it provides an intermediate
+reference regime, with limited additional distinction for the current comparison.
+Do not expand the candidate grids or change the controller within this round.
+
+After selection completes at a viscosity, freeze its alpha and evaluate on the
+existing paired seeds 4000–4009; selections at other viscosities can finish
+independently. Retain their fixed grids and decision rules as evaluation results
+arrive. Reuse the completed `nu = 0.01/pi`, alpha 1 evaluation if it remains the
+selected setting. If another alpha is selected, preserve that original batch and
+give the new evaluation a distinct retained destination. The phase requires
+20–30 new evaluation runs, depending on reuse. Numerical failures follow the
+existing retention and recovery policy; the selection requires all planned
+outcomes and must not silently omit failed seeds.
 
 ## Accepted controls and evaluation policy
 
