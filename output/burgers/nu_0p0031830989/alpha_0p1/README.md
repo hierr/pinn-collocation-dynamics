@@ -83,3 +83,30 @@ The [study-level comparison](../../../../docs/results.md#adaptive-diffusion-deve
 selects α = 1 at this viscosity using all four finite candidates and the
 [archived constant-diffusion control](../sigma_1e-4/README.md).
 Ordinary PACMANN remains a comparison baseline.
+
+## Bounded alpha refinement
+
+The six-seed screen uses 3000–3005. This candidate was not extended beyond the six-seed screen.
+All 6 planned outcomes are complete. This alpha was not selected.
+
+The [shared procedure](../../../../README.md#adaptive-diffusion-development)
+and [study rationale](../../../../docs/research_context.md#bounded-alpha-refinement)
+define seed reuse, execution conditions, and the mean-based decision rule.
+See [cross-candidate results](../../../../docs/results.md#bounded-alpha-refinement)
+and the [artifact dictionary](../../../../docs/output_format.md).
+Complete settings are in [the YAML](../../../../config/burgers/nu_0p0031830989/burgers_nu_0p0031830989_alpha_0p1.yaml).
+
+| Seed | Final solution relative L2 (%) | Final PDE-residual RMS |
+| --- | ---: | ---: |
+| [3000](pacmann_sharpness_diffusion/seed_3000/metrics.json) | 0.07269024 | 0.006215988 |
+| [3001](pacmann_sharpness_diffusion/seed_3001/metrics.json) | 0.07430132 | 0.003764889 |
+| [3002](pacmann_sharpness_diffusion/seed_3002/metrics.json) | 0.09075079 | 0.003658012 |
+| [3003](pacmann_sharpness_diffusion/seed_3003/metrics.json) | 0.04226795 | 0.003302649 |
+| [3004](pacmann_sharpness_diffusion/seed_3004/metrics.json) | 0.06251628 | 0.00400182 |
+| [3005](pacmann_sharpness_diffusion/seed_3005/metrics.json) | 0.2717996 | 0.004218965 |
+| Mean ± sample SD | 0.1023877 ± 0.08451119 | 0.00419372 ± 0.001038453 |
+| Median | 0.07349578 | 0.003883354 |
+
+All planned seeds and large-error outcomes are retained. Earlier three-seed
+summaries remain the initial development results; original run artifacts and
+archived seed rosters are unchanged.

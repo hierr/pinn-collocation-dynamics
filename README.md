@@ -9,12 +9,12 @@ branches, citing the source commit, rather than merging entire workstreams.
 ## Current development campaign
 
 The [bounded alpha refinement](docs/research_context.md#bounded-alpha-refinement),
-transferred from accepted main checkpoint `3966c3b`, is prepared and has not
-started. Screen six finite alpha candidates per viscosity on seeds 3000–3005,
-then extend the two leading candidates to seeds 3000–3009 before selection.
-The three viscosities are `0.01/pi`, `0.01`, and `0.001`; base sigma and all other
-scientific controls remain frozen. Existing outcomes reduce the new work to
-72 screening runs and 24 finalist runs. No new control runs are required.
+transferred from accepted main checkpoint `3966c3b`, completed all **96 new runs**:
+72 six-seed screening extensions and 24 ten-seed finalist extensions. It selected
+**alpha 0.5 at `nu = 0.01/pi` and alpha 20 at `nu = 0.01` and `0.001`** by mean
+final solution relative L2. Base sigma and all other scientific controls remained
+frozen; no new control runs were required. See the
+[screening and finalist results](docs/results.md#bounded-alpha-refinement).
 
 The initial development sweep completed all 60 planned runs: four finite alpha
 values at five viscosities on paired seeds 3000–3002. Its
@@ -42,8 +42,14 @@ The locked stack includes DeepXDE 1.14.0 and PyTorch 2.7.1 with CUDA 12.8
 wheels. The preceding sigma sweeps used Python 3.12.12 and an NVIDIA GeForce
 RTX 5070 (12 GB, driver 617.42). Adaptive diffusion runs used Python 3.12.16
 and an RTX 5090 (32 GB, driver 595.99.02), with up to 15 concurrent workers.
-The [shared campaign protocol](output/burgers/nu_0p0031830989/alpha_0p1/README.md#execution-conditions)
-records the execution conditions and timing limitations.
+The [shared initial campaign protocol](output/burgers/nu_0p0031830989/alpha_0p1/README.md#execution-conditions)
+records the first sweep's execution conditions and timing limitations.
+Refinement used two RTX 5090 GPUs: one viscosity sweep on one GPU and two
+concurrent sweeps sharing the other. Alpha batches were sequential within each
+sweep. Screening used three or six concurrent seeds per batch; finalist
+extensions used four. Workers retained the same single-thread limits.
+The shared host and differing GPU concurrency prevent direct timing comparisons
+with the earlier RTX 5070 evaluations.
 The backend is PyTorch with float64; saved metadata records the training device,
 source revision, dataset fingerprint, and dependency versions.
 
@@ -65,6 +71,12 @@ writing outputs:
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 venv/bin/python -m scripts.run_experiments.run_burgers_alpha_tuning
 ```
+
+The retained campaigns are complete. To read them, set `ACTION = "summarize"`
+and `STAGE = "screen"` or `"finalists"` before invoking the command. Only the
+two finalists per viscosity have ten-seed YAML rosters; other candidates retain
+six. Check and run modes reject already occupied destinations. The default
+screening check is intended for the unpromoted screening setup at `66034e7`.
 
 Each active viscosity has six complete `*_alpha_*.yaml` configurations under its
 `config/burgers/nu_*/` directory. They retain the selected sigma and introduce

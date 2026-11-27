@@ -252,15 +252,21 @@ extension while retaining its earlier results: it provides an intermediate
 reference regime, with limited additional distinction for the current comparison.
 Do not expand the candidate grids or change the controller within this round.
 
-After selection completes at a viscosity, freeze its alpha and evaluate on the
-existing paired seeds 4000–4009; selections at other viscosities can finish
-independently. Retain their fixed grids and decision rules as evaluation results
-arrive. Reuse the completed `nu = 0.01/pi`, alpha 1 evaluation if it remains the
-selected setting. If another alpha is selected, preserve that original batch and
-give the new evaluation a distinct retained destination. The phase requires
-20–30 new evaluation runs, depending on reuse. Numerical failures follow the
-existing retention and recovery policy; the selection requires all planned
-outcomes and must not silently omit failed seeds.
+The completed refinement selected **alpha 0.5 at `nu = 0.01/pi` and alpha 20 at
+both `nu = 0.01` and `0.001`**. All 72 new screening runs and 24 finalist extensions
+completed with the required artifacts; archived three- and six-seed settings
+were preserved. The [results](results.md#bounded-alpha-refinement) retain every
+candidate, finalist, and large-error outcome. At `nu = 0.01`, alpha 20 only
+narrowly led alpha 100 by ten-seed mean error. At `nu = 0.001`, neither finalist
+reliably recovered the solution under the current training budget.
+
+Freeze these selections for 30 subsequent runs on the existing paired seeds
+4000–4009. Preserve the completed `nu = 0.01/pi`, alpha 1 evaluation and give
+alpha 0.5 a distinct retained destination. The other methods' original outcomes
+and evaluation grids remain fixed. The inspected evaluation seeds motivated
+this refinement, so the subsequent comparison is an exploratory follow-up,
+not untouched confirmation. Numerical failures follow the existing retention
+and recovery policy; do not select a favorable subset or expand this grid.
 
 ## Accepted controls and evaluation policy
 

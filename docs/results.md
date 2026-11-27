@@ -232,7 +232,7 @@ Select independently at each viscosity by mean final global solution relative
 L2 across all three seeds. Constant diffusion is eligible as alpha → infinity;
 ordinary PACMANN is a comparison baseline. Residual error is assessed at the
 solution-selected setting. The finite candidates were alpha = 0.1, 1, 10, 100;
-no search expansion or new-seed evaluation has been performed.
+no search expansion or new-seed evaluation was part of this initial selection.
 
 Solution relative L2 uses the common 1,024-by-199 grid. Values below are
 **mean ± sample SD in percent**. Lower-pair counts compare the selected strategy
@@ -298,3 +298,79 @@ The sweep supports candidate selection but does not yet establish a reliable
 adaptive diffusion advantage. Full per-seed outcomes and candidate aggregates
 are in the linked campaign READMEs; configurations and numerical artifacts remain
 the authoritative records.
+
+## Bounded alpha refinement
+
+All **96 new runs** completed: 72 screening runs and 24 finalist extensions.
+Together with 36 matching archived outcomes, this provides six development
+seeds for each of 18 candidates and ten for the two finalists per viscosity.
+Selection uses mean final solution relative L2, with exact ties favoring larger
+alpha. Residuals and variability do not select alpha. No new PACMANN or
+constant-diffusion controls were run in this phase. The
+[approved design](research_context.md#bounded-alpha-refinement) came from main
+checkpoint `3966c3b`; new training records source `66034e7`.
+
+### Six-seed screening
+
+All candidates use seeds 3000–3005. Solution relative L2 is in percent; residual
+RMS is unnormalized. Every aggregate retains every planned outcome.
+
+| ν | α | Solution L2 (%), mean ± sample SD | Median L2 (%) | Mean residual RMS |
+| --- | ---: | ---: | ---: | ---: |
+| 0.01/π | 0.1 | 0.102388 ± 0.0845112 | 0.0734958 | 0.00419372 |
+| 0.01/π | 0.5 | 0.0639504 ± 0.0248415 | 0.0565151 | 0.00374462 |
+| 0.01/π | 1 | 0.131404 ± 0.15324 | 0.0784885 | 0.00444733 |
+| 0.01/π | 3 | 0.0915939 ± 0.068489 | 0.0678927 | 0.00350415 |
+| 0.01/π | 10 | 0.0774135 ± 0.0419497 | 0.0751211 | 0.00435067 |
+| 0.01/π | 100 | 11.7128 ± 28.457 | 0.107054 | 0.785857 |
+| 0.01 | 0.1 | 0.040041 ± 0.0157981 | 0.0384815 | 0.0015792 |
+| 0.01 | 1 | 0.029171 ± 0.0122078 | 0.0274992 | 0.00153199 |
+| 0.01 | 10 | 0.0224889 ± 0.00661004 | 0.0227024 | 0.00152748 |
+| 0.01 | 20 | 0.0221343 ± 0.00730903 | 0.019337 | 0.00146776 |
+| 0.01 | 50 | 0.0222563 ± 0.00896927 | 0.0204711 | 0.00138537 |
+| 0.01 | 100 | 0.0189584 ± 0.00461865 | 0.0201658 | 0.00136599 |
+| 0.001 | 0.1 | 54.7484 ± 16.9819 | 51.9309 | 5.2415 |
+| 0.001 | 1 | 57.3116 ± 22.4244 | 64.8006 | 4.15927 |
+| 0.001 | 5 | 61.2897 ± 22.0219 | 60.5021 | 6.21249 |
+| 0.001 | 10 | 52.1903 ± 18.7726 | 50.456 | 4.5076 |
+| 0.001 | 20 | 44.1673 ± 19.2338 | 44.3535 | 4.05328 |
+| 0.001 | 100 | 60.155 ± 21.034 | 63.6646 | 5.69693 |
+
+### Ten-seed finalists
+
+The two lowest six-seed means per viscosity were extended with seeds
+3006–3009. The following aggregates use all ten development seeds.
+
+| ν | α | Solution L2 (%), mean ± sample SD | Median L2 (%) | Residual RMS, mean ± sample SD | Selected |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 0.01/π | 0.5 | 0.077799 ± 0.0362828 | 0.0724477 | 0.00430629 ± 0.00118082 | Yes |
+| 0.01/π | 10 | 0.0925367 ± 0.0593394 | 0.0807971 | 0.0044491 ± 0.00151478 | — |
+| 0.01 | 20 | 0.0227387 ± 0.00584572 | 0.0230059 | 0.0013328 ± 0.000294518 | Yes |
+| 0.01 | 100 | 0.0229158 ± 0.00814031 | 0.0213488 | 0.00133439 ± 0.000225659 | — |
+| 0.001 | 10 | 55.3996 ± 16.5374 | 52.9626 | 4.71422 ± 2.70077 | — |
+| 0.001 | 20 | 41.4803 ± 26.1256 | 35.1461 | 3.75603 ± 2.04166 | Yes |
+
+The selected settings are **alpha 0.5, sigma₀ = 1e-4 at ν = 0.01/π; alpha 20,
+sigma₀ = 1e-3 at ν = 0.01; and alpha 20, sigma₀ = 1e-6 at ν = 0.001**.
+At ν = 0.01, alpha 20 narrowly overtook alpha 100 after the extension; this
+is the prescribed selection, not evidence of a clear separation between them.
+At ν = 0.001, the selected ten-seed mean remains 41.4803% with sample SD
+26.1256%; individual errors range from 5.17880% to 91.2664%. Successful
+execution does not imply accurate recovery. The 69.8004% outcome at ν = 0.01/π,
+alpha 100, seed 3000 remains included in its six-seed screening mean.
+
+These are development selections, not full-evaluation results or a comparison
+against newly replicated controls. Thirty frozen-setting runs on paired seeds
+4000–4009 remain subsequent work. Prior inspection of those evaluation seeds
+motivated refinement, limiting confirmation claims. The initial alpha 1 batch
+at ν = 0.01/π remains retained. No controller change or further search expansion
+is part of this round.
+
+Execution used the same pinned stack on two RTX 5090 GPUs: one viscosity sweep
+on one GPU, with the other two sweeps sharing the second. Alpha batches were
+sequential within each sweep. Screening used three or six concurrent seeds per
+batch; finalist extensions used four. Each worker retained one PyTorch and
+BLAS/OpenMP thread. Shared hardware and varying concurrency preclude a direct
+timing comparison with earlier RTX 5070 evaluations. Per-seed outcomes and
+reproduction instructions are retained in the campaign READMEs; see the
+[branch execution guide](../README.md#adaptive-diffusion-development).

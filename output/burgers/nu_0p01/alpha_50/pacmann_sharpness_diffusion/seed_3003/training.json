@@ -1,0 +1,109 @@
+{
+  "stages": [
+    {
+      "phase": 1,
+      "optimizer": "adam",
+      "seconds": 941.6542910050048,
+      "global_step": 7000,
+      "optimizer_iterations": 7000,
+      "movement_events": 140,
+      "pde_points": 2500,
+      "mean_noise_multiplier": 0.9996517012175727,
+      "half_variance_fraction": 0.0
+    },
+    {
+      "phase": 1,
+      "optimizer": "L-BFGS",
+      "seconds": 1041.2546521529875,
+      "global_step": 10000,
+      "optimizer_iterations": 3000,
+      "movement_events": 0,
+      "pde_points": 2500,
+      "function_evaluations": 3216
+    },
+    {
+      "phase": 2,
+      "optimizer": "adam",
+      "seconds": 625.7575442459929,
+      "global_step": 17000,
+      "optimizer_iterations": 7000,
+      "movement_events": 140,
+      "pde_points": 2500,
+      "mean_noise_multiplier": 0.999539356207372,
+      "half_variance_fraction": 0.0
+    },
+    {
+      "phase": 2,
+      "optimizer": "L-BFGS",
+      "seconds": 1666.0262252129905,
+      "global_step": 20988,
+      "optimizer_iterations": 3988,
+      "movement_events": 0,
+      "pde_points": 2500,
+      "function_evaluations": 4822
+    },
+    {
+      "phase": 3,
+      "optimizer": "adam",
+      "seconds": 265.66564928300795,
+      "global_step": 27988,
+      "optimizer_iterations": 7000,
+      "movement_events": 140,
+      "pde_points": 2500,
+      "mean_noise_multiplier": 0.9994889561179727,
+      "half_variance_fraction": 0.0
+    },
+    {
+      "phase": 3,
+      "optimizer": "L-BFGS",
+      "seconds": 1640.9213877869915,
+      "global_step": 31488,
+      "optimizer_iterations": 3500,
+      "movement_events": 0,
+      "pde_points": 2500,
+      "function_evaluations": 6202
+    },
+    {
+      "phase": 4,
+      "optimizer": "adam",
+      "seconds": 178.494778459004,
+      "global_step": 38488,
+      "optimizer_iterations": 7000,
+      "movement_events": 140,
+      "pde_points": 2500,
+      "mean_noise_multiplier": 0.9994730823398057,
+      "half_variance_fraction": 0.0
+    },
+    {
+      "phase": 4,
+      "optimizer": "L-BFGS",
+      "seconds": 1440.5375363310013,
+      "global_step": 41738,
+      "optimizer_iterations": 3250,
+      "movement_events": 0,
+      "pde_points": 2500,
+      "function_evaluations": 4775
+    },
+    {
+      "phase": 5,
+      "optimizer": "adam",
+      "seconds": 168.2739916670107,
+      "global_step": 48738,
+      "optimizer_iterations": 7000,
+      "movement_events": 140,
+      "pde_points": 2500,
+      "mean_noise_multiplier": 0.9993978748309217,
+      "half_variance_fraction": 0.0
+    },
+    {
+      "phase": 5,
+      "optimizer": "L-BFGS",
+      "seconds": 1249.789775592013,
+      "global_step": 52097,
+      "optimizer_iterations": 3359,
+      "movement_events": 0,
+      "pde_points": 2500,
+      "function_evaluations": 6254
+    }
+  ]
+}

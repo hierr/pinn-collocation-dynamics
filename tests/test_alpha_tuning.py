@@ -18,6 +18,8 @@ def sweep(tmp_path, monkeypatch):
     reference = tmp_path / "reference.npz"
     reference.write_bytes(b"reference bytes used only for provenance testing")
     for config in configs:
+        # Start synthetic cases at screening; finalist tests promote their own winners.
+        config["seeds"] = tuning.SCREEN_SEEDS.copy()
         config["problem"]["reference_path"] = str(reference)
     monkeypatch.setattr(tuning, "ROOT", tmp_path)
     monkeypatch.setattr(campaign, "ROOT", tmp_path)
@@ -94,6 +96,11 @@ def test_exact_grids_budgets_and_reusable_initial_outcomes():
     assert tuning.ALPHA_GRIDS == expected
     assert tuning.ACTION == "check" and tuning.STAGE == "screen"
     assert tuning.NU_TAG == "0p0031830989"
+    finalists = {
+        "0p0031830989": (0.5, 10),
+        "0p01": (20, 100),
+        "0p001": (10, 20),
+    }
     count = 0
     for nu_tag in expected:
         configs = tuning.load_configurations(nu_tag)
@@ -109,7 +116,12 @@ def test_exact_grids_budgets_and_reusable_initial_outcomes():
             ).read_text()
         )
         for config in configs:
-            assert config["seeds"] == tuning.SCREEN_SEEDS
+            alpha = config["methods"][tuning.METHOD]["alpha"]
+            assert config["seeds"] == (
+                tuning.FINALIST_SEEDS
+                if alpha in finalists[nu_tag]
+                else tuning.SCREEN_SEEDS
+            )
             for field in ("problem", "network", "training", "evaluation"):
                 assert config[field] == baseline[field]
             sampling = dict(config["methods"][tuning.METHOD])
