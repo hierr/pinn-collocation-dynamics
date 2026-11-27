@@ -45,13 +45,15 @@ errors at this viscosity; random resampling has the lowest mean solution and
 residual errors. See the [evaluation results](docs/results.md#frozen-evaluation-at-nu-0001).
 
 The [adaptive diffusion follow-up](docs/research_context.md#planned-adaptive-diffusion-follow-up)
-is prepared for 40 new runs: the selected adaptive setting on seeds 4000–4009
-at π/100, 0.01, 0.01/π, and 0.001. At ν = 0.1, explicitly reuse the existing
-constant-diffusion endpoint. Implementation comes from development source
-`4b64662`, with selections recorded in `hyperparameter-tuning` checkpoint
-`42bce04`. No adaptive evaluation has started. The
-[shared extension protocol](output/burgers/burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
-defines execution and interpretation.
+has completed ten runs at 0.01/π, with no overall improvement at the initial
+selected setting. A [bounded alpha refinement](docs/research_context.md#bounded-alpha-refinement)
+will use six development seeds per candidate at 0.01/π, 0.01, and 0.001, then
+extend the two leading candidates per viscosity to ten seeds before selection.
+At ν = 0.1, retain the existing constant-diffusion endpoint; π/100 is excluded
+from this refinement. Implementation comes from development source `4b64662`,
+with initial selections recorded in `hyperparameter-tuning` checkpoint `42bce04`.
+The [initial extension protocol](output/burgers/burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
+records the original frozen setup and reporting conventions.
 
 ## Structure
 
@@ -174,13 +176,28 @@ venv/bin/python -m scripts.analysis.plot_burgers_final_collocation
 The script reads saved points and reference values without training or inference
 and writes `docs/figures/burgers_final_collocation.png`.
 
+To reproduce the adaptive-diffusion attenuation map from six saved checkpoints:
+
+```bash
+venv/bin/python -m scripts.analysis.diagnose_burgers_adaptive_diffusion
+```
+
+This CPU-only analysis writes the figure beside the campaign's diagnostics.
+It shows the controller response implied by each saved model, including displaced
+fronts; L-BFGS panels do not represent noise being applied during that stage.
+
 To reproduce the accepted five-regime comparison from saved final artifacts:
 
 ```bash
 venv/bin/python -m scripts.analysis.burgers_regime_comparison
 ```
 
-The script reads all 250 runs from the fixed campaign snapshot `4562077` in Git.
+The script reads the retained original runs and completed adaptive batches from
+their campaign directories, checking archived settings and scores. It currently
+includes 260 distinct trained models and explicitly reuses the ten ν = 0.1
+constant-diffusion outcomes as the adaptive procedure's selected endpoint.
+Unrun adaptive regimes are marked; incomplete batches are rejected rather than
+selecting a subset of seeds.
 It writes four complete figures under `docs/figures/burgers_regime_comparison/`,
 four-viscosity slide selections under
 `docs/presentation/figures/burgers_regime_comparison/`, and regenerable CSV tables

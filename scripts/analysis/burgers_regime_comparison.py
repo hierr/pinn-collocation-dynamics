@@ -2,8 +2,6 @@
 
 import csv
 import json
-import subprocess
-from io import BytesIO
 from pathlib import Path
 
 import matplotlib
@@ -18,11 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "output/burgers/regime_comparison"
 FIGURES = ROOT / "docs/figures/burgers_regime_comparison"
 PRESENTATION_FIGURES = ROOT / "docs/presentation/figures/burgers_regime_comparison"
-# All five completed campaigns are retained in this fixed results checkpoint.
-SOURCE_REVISION = "456207722c67ce4b11856efc3f4ace6f22f0c3e5"
 SEEDS = range(4000, 4010)
 # Peak gradients and times use the same native-grid reference characterization.
-# Paths refer to SOURCE_REVISION, before the nu = 0.001 directory was moved.
 CASES = [
     ("output/burgers/burgers_nu_0p1_10seed", "0.1", 0.1, 4.211433, 0.240),
     (
@@ -41,7 +36,7 @@ CASES = [
         0.510,
     ),
     (
-        "output/burgers/nu_0p001/burgers_nu_0p001_10seed",
+        "output/burgers/burgers_nu_0p001_10seed",
         "0.001",
         0.001,
         494.985806,
@@ -56,24 +51,26 @@ METHODS = [
     "rad",
     "pacmann_adam",
     "pacmann_diffusion",
+    "pacmann_adaptive_diffusion",
 ]
-LABELS = ["Hammersley", "Random", "RAD", "PACMANN", "PACMANN\n+ diffusion"]
+ADAPTIVE = "pacmann_adaptive_diffusion"
+LABELS = [
+    "Hammersley",
+    "Random",
+    "RAD",
+    "PACMANN",
+    "PACMANN\n+ diffusion",
+    "PACMANN\n+ adaptive diffusion",
+]
 # Separate method colors from the reference figures' time and viscosity palettes.
-COLORS = ["#363b41", "#8a8f94", "#008b8b", "#b18b00", "#b5166b"]
+COLORS = ["#363b41", "#8a8f94", "#008b8b", "#b18b00", "#b5166b", "#4263c7"]
+ENDPOINT_NOTE = (
+    "* Adaptive diffusion at ν = 0.1 reuses the constant-diffusion outcomes."
+)
 METRICS = [
     ("solution_l2_percent", "Solution relative L2 (%)"),
     ("residual_rms", "PDE residual RMS"),
 ]
-
-
-def read_snapshot(path):
-    """Read an artifact from the accepted Git snapshot without changing checkout files."""
-    return subprocess.run(
-        ["git", "show", f"{SOURCE_REVISION}:{path}"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-    ).stdout
 
 
 def prediction_errors(arrays):
@@ -133,7 +130,7 @@ def write_csv(name, rows):
 
 
 def main():
-    """Read all 250 completed runs and save full and presentation comparisons."""
+    """Compare retained original runs, completed adaptive batches, and the reused endpoint."""
     OUT.mkdir(parents=True, exist_ok=True)
     FIGURES.mkdir(parents=True, exist_ok=True)
     errors, temporal, sigmas = {}, {}, []
@@ -141,42 +138,73 @@ def main():
 
     # Recompute solution errors from final predictions; retain archived residual scores.
     for case_index, (campaign, _, nu, gradient, _) in enumerate(CASES):
-        first_run = f"{campaign}/{METHODS[0]}/seed_{SEEDS[0]}"
-        common = yaml.safe_load(read_snapshot(f"{first_run}/config.yaml"))
+        first_run = ROOT / campaign / METHODS[0] / f"seed_{SEEDS[0]}"
+        common = yaml.safe_load((first_run / "config.yaml").read_text())
+        common_metadata = json.loads((first_run / "metadata.json").read_text())
         sigmas.append(common["methods"]["pacmann_diffusion"]["sigma"])
         shared_grid = None
         for method in METHODS:
+            # The smooth-regime selection is the existing constant endpoint, not new data.
+            source_method = (
+                "pacmann_diffusion" if method == ADAPTIVE and nu == 0.1 else method
+            )
+            reused = source_method != method
+            if method == ADAPTIVE and not (ROOT / campaign / source_method).is_dir():
+                continue
+            expected_methods = common["methods"]
+            if source_method == ADAPTIVE:
+                frozen = yaml.safe_load(
+                    (ROOT / "config" / f"{Path(campaign).name}.yaml").read_text()
+                )
+                expected_methods = dict(
+                    common["methods"], **{ADAPTIVE: frozen["methods"][ADAPTIVE]}
+                )
             solution_errors, residual_errors, profiles = [], [], []
             for seed in SEEDS:
-                run = f"{campaign}/{method}/seed_{seed}"
-                config = yaml.safe_load(read_snapshot(f"{run}/config.yaml"))
+                run = ROOT / campaign / source_method / f"seed_{seed}"
+                required = (
+                    "config.yaml",
+                    "metadata.json",
+                    "status.json",
+                    "metrics.json",
+                    "predictions.npz",
+                )
+                if not all((run / name).is_file() for name in required):
+                    raise ValueError(f"Incomplete planned run: {run}")
+                config = yaml.safe_load((run / "config.yaml").read_text())
                 if (
                     any(
                         config[key] != common[key]
                         for key in (
+                            "campaign",
                             "problem",
                             "evaluation",
                             "network",
                             "training",
-                            "methods",
                         )
                     )
                     or not np.isclose(
                         config["problem"]["viscosity"], nu, rtol=1e-12, atol=0
                     )
-                    or config["selected_method"] != method
+                    or config["methods"] != expected_methods
+                    or config["seeds"] != list(SEEDS)
+                    or config["selected_method"] != source_method
                     or config["selected_seed"] != seed
                 ):
                     raise ValueError(f"Scientific configuration mismatch: {run}")
                 if (
-                    json.loads(read_snapshot(f"{run}/status.json"))["status"]
+                    json.loads((run / "status.json").read_text())["status"]
                     != "complete"
                 ):
                     raise ValueError(f"Incomplete planned run: {run}")
-                metrics = json.loads(read_snapshot(f"{run}/metrics.json"))
-                with np.load(
-                    BytesIO(read_snapshot(f"{run}/predictions.npz")), allow_pickle=False
-                ) as arrays:
+                metadata = json.loads((run / "metadata.json").read_text())
+                if any(
+                    metadata[key] != common_metadata[key]
+                    for key in ("dataset_sha256", "versions")
+                ):
+                    raise ValueError(f"Reference or dependency mismatch: {run}")
+                metrics = json.loads((run / "metrics.json").read_text())
+                with np.load(run / "predictions.npz", allow_pickle=False) as arrays:
                     times, relative, rmse, overall = prediction_errors(arrays)
                     if shared_grid is None:
                         shared_grid = (
@@ -204,6 +232,9 @@ def main():
                         "selected_diffusion_sigma": sigmas[-1],
                         "method": method,
                         "seed": seed,
+                        "source_run": str(run.relative_to(ROOT)),
+                        "source_revision": metadata["revision"],
+                        "reused_outcome": reused,
                         "solution_l2_percent": 100 * overall,
                         "residual_rms": metrics["final_residual_rms"],
                     }
@@ -213,6 +244,8 @@ def main():
                         "nu": nu,
                         "method": method,
                         "seed": seed,
+                        "source_run": str(run.relative_to(ROOT)),
+                        "reused_outcome": reused,
                         "time": time,
                         "solution_l2_percent": value,
                         "solution_rmse": absolute,
@@ -231,6 +264,7 @@ def main():
                     {
                         "nu": nu,
                         "method": method,
+                        "reused_outcome": reused,
                         "metric": metric,
                         "mean": np.mean(values),
                         "sample_sd": np.std(values, ddof=1),
@@ -239,17 +273,24 @@ def main():
                         "maximum": np.max(values),
                     }
                 )
-        print(f"Verified all 50 final solution scores at ν={nu:.10g}", flush=True)
+        print(
+            f"Verified final solution scores at ν={nu:.10g}; adaptive: "
+            f"{'reused endpoint' if nu == 0.1 else 'complete' if (case_index, ADAPTIVE) in temporal else 'not run'}",
+            flush=True,
+        )
 
     # Preserve seed pairing within each viscosity; do not pool different regimes.
     contrasts = [
         (method, baseline) for baseline in METHODS[:2] for method in METHODS[2:]
     ]
     contrasts += [(METHODS[1], METHODS[0]), (METHODS[4], METHODS[3])]
+    contrasts += [(ADAPTIVE, METHODS[3]), (ADAPTIVE, METHODS[4])]
     paired_rows, ratio_rows = [], []
     for case_index, (_, _, nu, gradient, _) in enumerate(CASES):
         for method, baseline in contrasts:
             for metric, _ in METRICS:
+                if (case_index, method, metric) not in errors:
+                    continue
                 first, second = (
                     errors[case_index, method, metric],
                     errors[case_index, baseline, metric],
@@ -301,8 +342,14 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
     )
     jitter = np.linspace(-0.14, 0.14, len(SEEDS))
     method_handles = [
-        Line2D([], [], color=color, label=label.replace("\n", " "))
-        for color, label in zip(COLORS, LABELS)
+        Line2D(
+            [],
+            [],
+            color=color,
+            linestyle="--" if method == ADAPTIVE else "-",
+            label=label.replace("\n", " "),
+        )
+        for method, color, label in zip(METHODS, COLORS, LABELS)
     ]
     selected_cases = [CASES[index] for index in case_indices]
     case_labels = [
@@ -318,6 +365,17 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
         for column, case_index in enumerate(case_indices):
             ax = axes[row, column]
             for index, (method, color) in enumerate(zip(METHODS, COLORS)):
+                if (case_index, method, metric) not in errors:
+                    ax.text(
+                        index,
+                        0.04,
+                        "Not\nrun",
+                        transform=ax.get_xaxis_transform(),
+                        ha="center",
+                        fontsize=7,
+                        color="0.45",
+                    )
+                    continue
                 values = errors[case_index, method, metric]
                 ax.scatter(index + jitter, values, color=color, s=19, alpha=0.85)
                 ax.scatter(
@@ -330,7 +388,15 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
                     color="black",
                     linewidth=1.8,
                 )
-            ax.set(yscale="log", xticks=range(5), xticklabels=LABELS)
+            tick_labels = LABELS[:4] + ["Constant diff.", "Adaptive diff."]
+            if CASES[case_index][2] == 0.1:
+                tick_labels[-1] = "Adaptive diff.*"
+            ax.set(
+                yscale="log",
+                xticks=range(len(METHODS)),
+                xticklabels=tick_labels,
+                xlim=(-0.55, len(METHODS) - 0.45),
+            )
             ax.tick_params(axis="x", labelsize=9, labelrotation=35)
             plt.setp(ax.get_xticklabels(), ha="right")
             ax.grid(axis="y", alpha=0.2)
@@ -345,7 +411,7 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
     fig.text(
         0.5,
         1 - 0.34 / fig.get_figheight(),
-        "All ten seeds at each viscosity",
+        "All ten seeds for each completed method",
         ha="center",
         va="top",
         fontsize=9,
@@ -365,10 +431,12 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
             Line2D([], [], color="black", linewidth=1.8, label="Median (all seeds)"),
         ],
         loc="lower center",
+        bbox_to_anchor=(0.5, 0.035),
         ncol=2,
         frameon=False,
     )
-    fig.tight_layout(rect=(0, 0.07, 1, 0.94))
+    fig.text(0.5, 0.014, ENDPOINT_NOTE, ha="center", fontsize=8, color="0.35")
+    fig.tight_layout(rect=(0, 0.12, 1, 0.94))
     fig.savefig(destination / "final_errors.png", dpi=200)
     plt.close(fig)
 
@@ -380,13 +448,15 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
             for index, method in enumerate(METHODS[1:], start=1):
                 if method == baseline:
                     continue
-                medians = []
+                medians = np.full(len(case_indices), np.nan)
                 for position_index, case_index in enumerate(case_indices):
+                    if (case_index, method, metric) not in errors:
+                        continue
                     ratio = (
                         errors[case_index, method, metric]
                         / errors[case_index, baseline, metric]
                     )
-                    position = position_index + (index - 2.5) * 0.13
+                    position = position_index + (index - len(METHODS) / 2) * 0.13
                     ax.scatter(
                         position + jitter * 0.18,
                         ratio,
@@ -394,13 +464,14 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
                         s=16,
                         alpha=0.65,
                     )
-                    medians.append(np.median(ratio))
+                    medians[position_index] = np.median(ratio)
                 ax.plot(
-                    np.arange(len(case_indices)) + (index - 2.5) * 0.13,
+                    np.arange(len(case_indices)) + (index - len(METHODS) / 2) * 0.13,
                     medians,
                     color=COLORS[index],
                     marker="o",
                     linewidth=1.5,
+                    linestyle="--" if method == ADAPTIVE else "-",
                 )
             ax.axhline(1, color="black", linestyle="--", linewidth=1)
             ax.set(
@@ -427,51 +498,95 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
         weight="normal",
         color="0.35",
     )
-    fig.legend(handles=method_handles[1:], loc="lower center", ncol=4, frameon=False)
-    fig.tight_layout(rect=(0, 0.07, 1, 0.92))
+    fig.legend(
+        handles=method_handles[1:],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.03),
+        ncol=3,
+        frameon=False,
+    )
+    fig.text(0.5, 0.014, ENDPOINT_NOTE, ha="center", fontsize=8, color="0.35")
+    fig.tight_layout(rect=(0, 0.14, 1, 0.92))
     fig.savefig(destination / "baseline_ratios.png", dpi=200)
     plt.close(fig)
 
     # Isolate diffusion's incremental effect under the frozen per-viscosity tuning policy.
-    fig, axes = plt.subplots(1, 2, figsize=(14, 4.6))
-    for ax, (metric, ylabel) in zip(axes, METRICS):
-        for position_index, case_index in enumerate(case_indices):
-            ratio = (
-                errors[case_index, METHODS[4], metric]
-                / errors[case_index, METHODS[3], metric]
+    fig, axes = plt.subplots(2, 2, figsize=(14, 8), sharex=True, sharey="row")
+    for row, (metric, _) in enumerate(METRICS):
+        for column, baseline in enumerate(METHODS[3:5]):
+            ax = axes[row, column]
+            variants = [4, 5] if column == 0 else [5]
+            for variant_index, index in enumerate(variants):
+                method = METHODS[index]
+                offset = (variant_index - (len(variants) - 1) / 2) * 0.24
+                for position_index, case_index in enumerate(case_indices):
+                    if (case_index, method, metric) not in errors:
+                        if column == 1:
+                            ax.text(
+                                position_index,
+                                0.04,
+                                "Not run",
+                                transform=ax.get_xaxis_transform(),
+                                ha="center",
+                                fontsize=8,
+                                color="0.45",
+                            )
+                        continue
+                    ratio = (
+                        errors[case_index, method, metric]
+                        / errors[case_index, baseline, metric]
+                    )
+                    position = position_index + offset
+                    ax.scatter(
+                        position + jitter * 0.5, ratio, color=COLORS[index], s=22
+                    )
+                    ax.hlines(
+                        np.median(ratio),
+                        position - 0.09,
+                        position + 0.09,
+                        color="black",
+                        linewidth=1.8,
+                    )
+            ax.axhline(1, color="black", linestyle="--", linewidth=1)
+            ax.set(
+                yscale="log",
+                xticks=range(len(case_indices)),
+                xticklabels=[
+                    f"ν = {CASES[index][1]}\nσ = {sigmas[index]:g}"
+                    for index in case_indices
+                ],
             )
-            ax.scatter(position_index + jitter, ratio, color=COLORS[4], s=25)
-            ax.hlines(
-                np.median(ratio),
-                position_index - 0.23,
-                position_index + 0.23,
-                color="black",
-                linewidth=1.8,
-            )
-        ax.axhline(1, color="black", linestyle="--", linewidth=1)
-        ax.set(
-            yscale="log",
-            title=ylabel,
-            ylabel="Diffusion / PACMANN error ratio",
-            xticks=range(len(case_indices)),
-            xticklabels=[
-                f"ν = {CASES[index][1]}\nσ = {sigmas[index]:g}"
-                for index in case_indices
-            ],
-        )
-        ax.grid(axis="y", alpha=0.2)
+            if row == 0:
+                ax.set_title(
+                    "Relative to PACMANN"
+                    if column == 0
+                    else "Relative to constant diffusion"
+                )
+            if column == 0:
+                ax.set_ylabel(
+                    "Solution-error ratio" if row == 0 else "Residual-RMS ratio"
+                )
+            ax.grid(axis="y", alpha=0.2)
     fig.suptitle("Paired diffusion effect", y=1 - 0.12 / fig.get_figheight())
     fig.text(
         0.5,
         1 - 0.34 / fig.get_figheight(),
-        "Below 1 favors diffusion; black bars show paired-ratio medians.",
+        "Below 1 favors the method; black bars show paired-ratio medians.",
         ha="center",
         va="top",
         fontsize=9,
         weight="normal",
         color="0.35",
     )
-    fig.tight_layout(rect=(0, 0, 1, 0.90))
+    fig.legend(
+        handles=method_handles[4:],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.035),
+        ncol=2,
+        frameon=False,
+    )
+    fig.text(0.5, 0.014, ENDPOINT_NOTE, ha="center", fontsize=8, color="0.35")
+    fig.tight_layout(rect=(0, 0.12, 1, 0.92))
     fig.savefig(destination / "diffusion_ratios.png", dpi=200)
     plt.close(fig)
 
@@ -487,9 +602,16 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
     for column, case_index in enumerate(case_indices):
         case = CASES[case_index]
         for method, color in zip(METHODS, COLORS):
+            if (case_index, method) not in temporal:
+                continue
             times, profiles = temporal[case_index, method]
-            axes[0, column].plot(times, np.mean(profiles, axis=0), color=color)
-            axes[1, column].plot(times, np.median(profiles, axis=0), color=color)
+            style = "--" if method == ADAPTIVE else "-"
+            axes[0, column].plot(
+                times, np.mean(profiles, axis=0), color=color, linestyle=style
+            )
+            axes[1, column].plot(
+                times, np.median(profiles, axis=0), color=color, linestyle=style
+            )
         for row in range(2):
             axes[row, column].axvline(
                 case[4], color="black", linestyle=":", linewidth=1
@@ -497,6 +619,16 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
             axes[row, column].set(yscale="log", xlim=(0, 0.99))
             axes[row, column].grid(alpha=0.2)
         axes[0, column].set_title(case_labels[column])
+        if (case_index, ADAPTIVE) not in temporal:
+            axes[0, column].text(
+                0.03,
+                0.94,
+                "Adaptive: not run",
+                transform=axes[0, column].transAxes,
+                ha="left",
+                fontsize=8,
+                color="0.45",
+            )
         axes[1, column].set_xlabel("Physical time t")
     axes[0, 0].set_ylabel("Mean solution relative L2 (%)")
     axes[1, 0].set_ylabel("Median solution relative L2 (%)")
@@ -516,10 +648,12 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
             )
         ],
         loc="lower center",
+        bbox_to_anchor=(0.5, 0.03),
         ncol=3,
         frameon=False,
     )
-    fig.tight_layout(rect=(0, 0.10, 1, 0.94))
+    fig.text(0.5, 0.014, ENDPOINT_NOTE, ha="center", fontsize=8, color="0.35")
+    fig.tight_layout(rect=(0, 0.14, 1, 0.94))
     fig.savefig(destination / "solution_error_over_time.png", dpi=200)
     plt.close(fig)
     print(f"Saved four figures in {destination.relative_to(ROOT)}")

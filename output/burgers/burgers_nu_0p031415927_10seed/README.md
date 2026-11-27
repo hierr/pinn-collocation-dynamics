@@ -77,7 +77,8 @@ aggregates follow below.
 
 ## Adaptive diffusion extension
 
-**Prepared; not started.** Add ten adaptive diffusion runs at each of π/100,
+**Ten of forty new runs completed:** 0.01/π is complete; the other batches
+remain prepared. Add ten adaptive diffusion runs at each of π/100,
 0.01, 0.01/π, and 0.001, using the existing seeds 4000–4009 and campaign roots.
 The [study context](../../../docs/research_context.md#planned-adaptive-diffusion-follow-up)
 records the frozen sigma/alpha settings and limitations. Numerical implementation
@@ -90,7 +91,11 @@ This is a follow-up on inspected evaluation seeds. Compare against the existing
 five methods without altering their original configurations or outcomes. At
 ν = 0.1, selection returned constant diffusion: reuse those ten existing outcomes
 explicitly as the infinite-alpha endpoint, without a duplicate adaptive directory.
-There are 40 new runs in total and ten reused endpoint outcomes.
+The initial setup defined 40 new runs and ten reused endpoint outcomes. Only the
+ten `nu = 0.01/pi`, alpha 1 runs have executed. The
+[bounded alpha refinement](../../../docs/research_context.md#bounded-alpha-refinement)
+supersedes the remaining prepared batches and excludes `pi/100` from the next
+adaptive evaluation round. This section retains the initial execution design.
 
 ### Extension execution
 

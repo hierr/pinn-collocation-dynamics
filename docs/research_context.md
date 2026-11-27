@@ -207,7 +207,7 @@ branch; these transfers do not import its campaigns.
 
 ### Planned adaptive diffusion follow-up
 
-The next comparison adds PACMANN with adaptive diffusion on the existing
+The initial follow-up adds PACMANN with adaptive diffusion on the existing
 evaluation seeds 4000–4009, with alpha selected separately on development seeds
 3000–3002 in `hyperparameter-tuning` checkpoint `42bce04`. This extends the paired
 comparison using the frozen training and scoring settings. The inspected earlier
@@ -251,7 +251,7 @@ reduces total injected noise, so a benefit would not isolate spatial localizatio
 from that reduction. Alpha 100 at ν = 0.01 is the best tested finite boundary
 setting; no further search expansion is part of this evaluation.
 
-There are 40 new runs: ten seeds at each of `pi/100`, `0.01`, `0.01/pi`, and
+The initial setup defined 40 new runs: ten seeds at each of `pi/100`, `0.01`, `0.01/pi`, and
 `0.001`. At `nu = 0.1`, selection returned constant diffusion, the infinite-alpha
 endpoint; reuse its ten existing outcomes explicitly rather than duplicate them
 as a distinct adaptive method. Add the new results under
@@ -262,10 +262,53 @@ the RTX 5070, with the same settings and ten-way seed concurrency as the earlier
 evaluation, will assess timing under comparable hardware conditions. Until that
 check, keep timings separate by GPU. A check on one workload does not establish
 a universal timing conversion across methods or viscosity regimes. The
-implementation and configurations are prepared; execution of these batches and
+ten `nu = 0.01/pi` runs completed at alpha 1 and do not show an overall benefit.
+The other initially prepared batches are superseded by the refinement below;
 the later timing check remains pending. The
 [shared extension protocol](../output/burgers/burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
-records reproduction instructions and the reporting procedure.
+records the initial reproduction instructions and reporting procedure.
+
+#### Bounded alpha refinement
+
+The initial three-seed selection did not characterize the large-error outcomes
+seen in the ten-seed follow-up. Refine alpha with more replication before
+changing the attenuation formula or introducing a warm-up. Keep the current
+controller, the previously selected base sigma, training budgets, reference data,
+and evaluation policy unchanged. This is scientific development informed by
+previously inspected evaluation outcomes.
+
+| Viscosity ν | Alpha candidates | Frozen base sigma |
+| --- | --- | ---: |
+| 0.01/π | 0.1, 0.5, 1, 3, 10, 100 | 1e-4 |
+| 0.01 | 0.1, 1, 10, 20, 50, 100 | 1e-3 |
+| 0.001 | 0.1, 1, 5, 10, 20, 100 | 1e-6 |
+
+First evaluate every candidate on the same six development seeds, 3000–3005,
+reusing the three completed outcomes where scientific settings match. At each
+viscosity, rank candidates by arithmetic mean final global solution relative L2.
+Extend the two leading candidates with seeds 3006–3009 and select between those
+two using all ten development outcomes. Other candidates retain their six-seed
+screening results. Preserve every planned outcome, including large errors;
+medians and paired differences describe variability without replacing the mean
+selection criterion. Residual RMS uses the solution-error-selected setting.
+There are 72 new screening runs and 24 additional finalist runs. No additional
+ordinary PACMANN or constant-diffusion development runs are part of this phase.
+
+Keep the accepted constant-diffusion endpoint at `nu = 0.1`, reusing its ten
+evaluation outcomes. Exclude `pi/100` from this refinement and adaptive evaluation
+extension while retaining its earlier results: it provides an intermediate
+reference regime, with limited additional distinction for the current comparison.
+Do not expand the candidate grids or change the controller within this round.
+
+After selection completes at a viscosity, freeze its alpha and evaluate on the
+existing paired seeds 4000–4009; selections at other viscosities can finish
+independently. Retain their fixed grids and decision rules as evaluation results
+arrive. Reuse the completed `nu = 0.01/pi`, alpha 1 evaluation if it remains the
+selected setting. If another alpha is selected, preserve that original batch and
+give the new evaluation a distinct retained destination. The phase requires
+20–30 new evaluation runs, depending on reuse. Numerical failures follow the
+existing retention and recovery policy; the selection requires all planned
+outcomes and must not silently omit failed seeds.
 
 ### Reference characterization and regime coverage
 

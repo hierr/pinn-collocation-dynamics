@@ -1,7 +1,11 @@
 """Check final-error aggregation and same-seed method contrasts."""
 
+import csv
+import json
+
 import numpy as np
 import pytest
+import yaml
 
 from scripts.analysis import burgers_regime_comparison as comparison
 from scripts.analysis.burgers_regime_comparison import (
@@ -51,7 +55,10 @@ def test_undefined_pairing_or_ratios_are_rejected(first, second):
         paired_statistics(first, second)
 
 
-def test_selected_figures_preserve_case_values_and_pairing(tmp_path, monkeypatch):
+@pytest.mark.parametrize("partial", [False, True])
+def test_selected_figures_preserve_case_values_and_pairing(
+    tmp_path, monkeypatch, partial
+):
     """Keep omitted display cases from shifting data, sigma labels, or seed ratios."""
     monkeypatch.setattr(comparison, "ROOT", tmp_path)
     figures = {}
@@ -65,6 +72,8 @@ def test_selected_figures_preserve_case_values_and_pairing(tmp_path, monkeypatch
     times = np.array([0.0, 0.5, 0.99])
     for case in range(5):
         for index, method in enumerate(comparison.METHODS):
+            if partial and method == comparison.ADAPTIVE and case not in (0, 3):
+                continue
             values = 10 * case + (index + 1) ** 2 + np.linspace(0.1, 1, 10)
             for metric, _ in comparison.METRICS:
                 errors[case, method, metric] = values
@@ -83,15 +92,134 @@ def test_selected_figures_preserve_case_values_and_pairing(tmp_path, monkeypatch
     )
     ratio_axis = figures["diffusion_ratios.png"].axes[0]
     last_scatter = ratio_axis.collections[6].get_offsets()
-    assert np.mean(last_scatter[:, 0]) == pytest.approx(3)
+    assert np.mean(last_scatter[:, 0]) == pytest.approx(3 - 0.12)
     np.testing.assert_allclose(
         last_scatter[:, 1],
         errors[4, "pacmann_diffusion", "solution_l2_percent"]
         / errors[4, "pacmann_adam", "solution_l2_percent"],
     )
-    assert "σ = 1e-06" in ratio_axis.get_xticklabels()[-1].get_text()
+    assert (
+        "σ = 1e-06"
+        in figures["diffusion_ratios.png"].axes[2].get_xticklabels()[-1].get_text()
+    )
     temporal_axis = figures["solution_error_over_time.png"].axes[3]
     np.testing.assert_allclose(
         temporal_axis.lines[0].get_ydata(),
         temporal[4, "fixed_hammersley"][1].mean(axis=0),
     )
+    adaptive_lines = [
+        line
+        for line in figures["baseline_ratios.png"].axes[0].lines
+        if line.get_color() == comparison.COLORS[-1]
+    ]
+    assert len(adaptive_lines) == 1
+    if partial:
+        assert np.isnan(adaptive_lines[0].get_ydata()[[1, 3]]).all()
+        assert np.isfinite(adaptive_lines[0].get_ydata()[[0, 2]]).all()
+        assert any("Not" in text.get_text() for text in final_axis.texts)
+        assert not any(
+            line.get_color() == comparison.COLORS[-1] for line in temporal_axis.lines
+        )
+    adaptive_ratio = (
+        figures["diffusion_ratios.png"]
+        .axes[1]
+        .collections[2 if partial else 4]
+        .get_offsets()
+    )
+    np.testing.assert_allclose(
+        adaptive_ratio[:, 1],
+        errors[3, comparison.ADAPTIVE, "solution_l2_percent"]
+        / errors[3, "pacmann_diffusion", "solution_l2_percent"],
+    )
+
+
+def test_retained_sources_reused_endpoint_and_incomplete_batch(tmp_path, monkeypatch):
+    """Read new retained runs, identify reused data, and never select incomplete seeds."""
+    cases = [
+        ("output/burgers/smooth", "0.1", 0.1, 4.2, 0.24),
+        ("output/burgers/sharp", "0.01/π", 0.01 / np.pi, 151.9, 0.51),
+    ]
+    monkeypatch.setattr(comparison, "ROOT", tmp_path)
+    monkeypatch.setattr(comparison, "CASES", cases)
+    monkeypatch.setattr(comparison, "SEEDS", range(3))
+    monkeypatch.setattr(comparison, "OUT", tmp_path / "derived")
+    monkeypatch.setattr(comparison, "FIGURES", tmp_path / "figures")
+    monkeypatch.setattr(comparison, "PRESENTATION_FIGURES", tmp_path / "slides")
+    monkeypatch.setattr(comparison, "PRESENTATION_CASES", (0, 1))
+    captured = []
+    monkeypatch.setattr(
+        comparison, "plot_comparisons", lambda *args: captured.append(args)
+    )
+    coords = np.array([[0, 0], [1, 0], [0, 1], [1, 1]])
+    for campaign, _, nu, _, _ in cases:
+        common = {
+            "campaign": campaign.split("/")[-1],
+            "problem": {"viscosity": nu},
+            "evaluation": {},
+            "network": {},
+            "training": {},
+            "seeds": list(range(3)),
+            "methods": {m: {} for m in comparison.METHODS[:-1]},
+        }
+        common["methods"]["pacmann_diffusion"] = {"sigma": 1e-4}
+        frozen = dict(
+            common,
+            methods=dict(
+                common["methods"], **{comparison.ADAPTIVE: {"sigma": 1e-4, "alpha": 1}}
+            ),
+        )
+        config_path = tmp_path / "config" / f"{common['campaign']}.yaml"
+        config_path.parent.mkdir(exist_ok=True)
+        config_path.write_text(yaml.safe_dump(frozen))
+        methods = comparison.METHODS[:-1] if nu == 0.1 else comparison.METHODS
+        for method in methods:
+            for seed in range(3):
+                run = tmp_path / campaign / method / f"seed_{seed}"
+                run.mkdir(parents=True)
+                config = dict(
+                    frozen if method == comparison.ADAPTIVE else common,
+                    selected_method=method,
+                    selected_seed=seed,
+                )
+                (run / "config.yaml").write_text(yaml.safe_dump(config))
+                (run / "status.json").write_text(json.dumps({"status": "complete"}))
+                (run / "metadata.json").write_text(
+                    json.dumps(
+                        {
+                            "revision": "test-source",
+                            "dataset_sha256": "test-reference",
+                            "versions": {},
+                        }
+                    )
+                )
+                error = 0.01 * (seed + 1)
+                (run / "metrics.json").write_text(
+                    json.dumps(
+                        {"final_relative_l2": error, "final_residual_rms": error}
+                    )
+                )
+                np.savez(
+                    run / "predictions.npz",
+                    coordinates=coords,
+                    reference=np.ones((4, 1)),
+                    prediction=np.ones((4, 1)) + error,
+                )
+    comparison.main()
+    with (comparison.OUT / "final_metrics.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 36
+    assert len({row["source_run"] for row in rows}) == 33
+    reused = [row for row in rows if row["reused_outcome"] == "True"]
+    assert len(reused) == 3 and all(
+        "pacmann_diffusion/" in row["source_run"] for row in reused
+    )
+    assert all(row["source_revision"] == "test-source" for row in rows)
+    errors = captured[0][0]
+    np.testing.assert_array_equal(
+        errors[0, comparison.ADAPTIVE, "solution_l2_percent"],
+        errors[0, "pacmann_diffusion", "solution_l2_percent"],
+    )
+    (tmp_path / cases[1][0] / comparison.ADAPTIVE / "seed_2/predictions.npz").unlink()
+    with pytest.raises(ValueError, match="Incomplete planned run"):
+        comparison.main()
+    assert len(captured) == 2

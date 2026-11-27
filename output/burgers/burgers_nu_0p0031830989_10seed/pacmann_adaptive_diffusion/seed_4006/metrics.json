@@ -1,0 +1,9 @@
+{
+  "final_mse": 0.3163862839616655,
+  "final_relative_l2": 0.9140400956631829,
+  "final_residual_rms": 5.565067000936446,
+  "boundary_rmse": 0.0024065755681226784,
+  "initial_rmse": 0.04496294135940006,
+  "training_seconds": 14182.160786467895,
+  "movement_events": 700
+}

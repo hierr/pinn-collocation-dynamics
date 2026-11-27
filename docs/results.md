@@ -430,15 +430,41 @@ below.
 
 ## Comparison across five Burgers regimes
 
-This post hoc comparison uses all 250 final models from the completed campaigns
+This post hoc comparison retains all 250 original final models from the campaigns
 at `nu = 0.1`, `pi/100`, `0.01`, `0.01/pi`, and `0.001`. The
 [analysis script](../scripts/analysis/burgers_regime_comparison.py), originally
-transferred from `analysis` commit `2f8af94`, now reads the fixed campaign snapshot
-`4562077`.
+transferred from `analysis` commit `2f8af94`, reads the archived run files in the
+current campaign directories. It also includes the ten completed adaptive
+diffusion runs at `nu = 0.01/pi`, using frozen `sigma = 1e-4`, `alpha = 1`.
+At `nu = 0.1`, the adaptive procedure selected the constant-diffusion endpoint;
+its plotted values reuse the same ten outcomes and are explicitly labelled.
+There are 260 distinct trained models. Adaptive diffusion at `pi/100`, `0.01`,
+and `0.001` has not run and is marked as missing, without fabricated values or
+lines connecting across unobserved regimes. The adaptive follow-up was motivated
+by previously inspected evaluation outcomes; it is not untouched confirmation.
 Solution scores recomputed from saved predictions match the archived final
 scores; residual RMS values are the archived independent-grid evaluations.
 No new training or inference is performed. All planned seeds remain in the
 comparison, including large-error outcomes.
+
+At `nu = 0.01/pi`, adaptive diffusion's mean solution error is 19.2108% and mean
+residual RMS is 1.30777, versus 12.7292% and 0.77939 for constant diffusion.
+It has lower errors in five of ten pairs for each metric, but worse means;
+the median solution error is also higher (0.15876% versus 0.11632%). These
+outcomes do not support an overall improvement at this setting. The new paired
+effect panels compare adaptive diffusion directly against both PACMANN and
+constant diffusion. The [bounded refinement](research_context.md#bounded-alpha-refinement)
+will revisit alpha selection before further adaptive evaluation at `0.01` and
+`0.001`; the earlier `pi/100` comparison remains retained.
+
+A post hoc [checkpoint attenuation diagnostic](../output/burgers/burgers_nu_0p0031830989_10seed/diagnostics/adaptive_diffusion_attenuation.png)
+contrasts selected seeds 4002 and 4007 across the phase-3 L-BFGS, phase-4 Adam,
+and phase-4 L-BFGS endpoints. Attenuation tracks the predicted front, including
+a displaced front in seed 4007. These selected examples identify a localization
+limitation of the predicted-gradient sensor; they do not establish what initiated
+the displacement or whether diffusion caused it. The maps reconstruct controller
+responses at saved weights, not the historical substep noise; no diffusion
+operates during L-BFGS.
 
 ![Final solution and residual errors for every planned seed](figures/burgers_regime_comparison/final_errors.png)
 
@@ -563,6 +589,9 @@ contain the individual scores and aggregates; `paired_seed_ratios.csv` and
 `paired_summary.csv` retain the same-seed contrasts; `physical_time_errors.csv`
 contains per-time relative L2 (%) and absolute RMSE. Solution differences in
 the paired summary are percentage points; residual differences retain RMS units.
+The individual tables record `source_run` and `reused_outcome` to identify the
+reused endpoint; `final_metrics.csv` also retains each source training revision.
+Reused rows are representations of existing outcomes, not independent models.
 
 ## Diffusion selection at nu 0.001
 

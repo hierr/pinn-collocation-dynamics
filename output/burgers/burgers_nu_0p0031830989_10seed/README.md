@@ -97,14 +97,30 @@ venv/bin/python -m scripts.analysis.diagnose_burgers_displaced_front
 
 ## Adaptive diffusion extension
 
-Ten adaptive diffusion runs are prepared on the same seeds 4000–4009; execution
-has not started. The [extended configuration](../../../config/burgers_nu_0p0031830989_10seed.yaml)
+All ten adaptive diffusion runs completed on the same seeds 4000–4009, using
+source revision `efb4f4e`. The [extended configuration](../../../config/burgers_nu_0p0031830989_10seed.yaml)
 retains all original scientific settings and appends the selected adaptive method.
 Use the [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
 for provenance, execution instructions, reporting, and GPU timing limitations.
-Results will be written to `pacmann_adaptive_diffusion/seed_<seed>/` within this
+Results are retained in `pacmann_adaptive_diffusion/seed_<seed>/` within this
 campaign. The original five-method results and archived run configurations remain
-unchanged; adaptive per-seed outcomes and aggregates will be added after execution.
+unchanged. The [comparison figures](../../../docs/results.md#comparison-across-five-burgers-regimes)
+include the new outcomes. This batch used an RTX 5090 with overlapping training
+work on the same GPU; its times do not isolate algorithm overhead or support
+direct speed comparisons against the earlier RTX 5070 batches.
+
+The retained [attenuation map](diagnostics/adaptive_diffusion_attenuation.png)
+compares selected seeds 4002 and 4007 at phase-3 L-BFGS, phase-4 Adam, and phase-4
+L-BFGS. Color represents remaining noise amplitude; the white contour marks
+reference `|du/dx| = 5*pi`, and black dots are the corresponding saved PDE points.
+It reconstructs the controller response at each endpoint, including stages where
+the predicted front is displaced. These maps do not reconstruct historical
+substep noise or establish the cause of displacement. L-BFGS applies no diffusion.
+Reproduce the figure from archived settings and weights on CPU:
+
+```bash
+venv/bin/python -m scripts.analysis.diagnose_burgers_adaptive_diffusion
+```
 
 ## Per-method results
 
@@ -210,6 +226,29 @@ Sampling updates: 700 per seed.
 | Trimmed mean | — | 7.18399 | 0.384343 | — | — | — |
 
 Sampling updates: 700 per seed.
+
+### [PACMANN + adaptive diffusion](pacmann_adaptive_diffusion/)
+
+| Seed | Solution MSE | Solution L2 (%) | Residual RMS | Boundary RMSE | Initial RMSE | Training seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4000 | 1.2018e-06 | 0.178145 | 0.00469059 | 0.000143916 | 0.000315274 | 14567.8 |
+| 4001 | 4.33757e-08 | 0.0338438 | 0.00401977 | 0.000130752 | 0.000313503 | 14790.7 |
+| 4002 | 5.92222e-08 | 0.0395456 | 0.00624212 | 0.000158009 | 0.000276428 | 14904.8 |
+| 4003 | 3.549e-07 | 0.0968076 | 0.00412378 | 0.000128979 | 0.00026874 | 14575.0 |
+| 4004 | 4.16186e-07 | 0.104834 | 0.00585561 | 0.000141158 | 0.000292928 | 14615.2 |
+| 4005 | 1.09171e-06 | 0.169789 | 0.00365751 | 0.000137431 | 0.000204382 | 14684.1 |
+| 4006 | 0.316386 | 91.404 | 5.56507 | 0.00240658 | 0.0449629 | 14182.2 |
+| 4007 | 0.0882086 | 48.2627 | 4.31624 | 0.00229044 | 0.0171061 | 14238.5 |
+| 4008 | 0.101105 | 51.6706 | 3.16274 | 0.00106118 | 0.0119784 | 14178.3 |
+| 4009 | 8.26515e-07 | 0.147734 | 0.0050235 | 0.000100225 | 0.000281378 | 14793.6 |
+| Mean ± SD | 0.0505704 ± 0.101396 | 19.2108 ± 32.7675 | 1.30777 ± 2.17308 | 0.000669867 ± 0.00093124 | 0.0076 ± 0.0144557 | 14553.0 ± 266.0 |
+| Trimmed mean | — | 12.5838 | 0.938617 | — | — | — |
+
+Sampling updates: 700 per seed. Sigma is `1e-4`, alpha is `1`, and `g_base = pi`.
+All final models and their archived solution, residual, boundary, and initial
+scores were checked by restoring weights on CPU. Large-error outcomes are
+retained; mean and median solution errors do not support an overall improvement
+over either PACMANN control at this setting.
 
 [Study controls](../../../docs/research_context.md#accepted-controls-and-evaluation-policy)
 · [Development selection](../../../docs/results.md#n1024-diffusion-development-selection)
