@@ -101,14 +101,10 @@ see the [study context](../../../docs/research_context.md) and
 
 ## Adaptive diffusion extension
 
-Ten adaptive diffusion runs are prepared on the same seeds 4000–4009; execution
-has not started. The [extended configuration](../../../config/burgers_nu_0p001_10seed.yaml)
-retains all original scientific settings and appends the selected adaptive method.
-Use the [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#adaptive-diffusion-extension)
-for provenance, execution instructions, reporting, and GPU timing limitations.
-Results will be written to `pacmann_adaptive_diffusion/seed_<seed>/` within this
-campaign. The original five-method results and archived run configurations remain
-unchanged; adaptive per-seed outcomes and aggregates will be added after execution.
+The refined adaptive method completed all ten seeds 4000–4009, preserving the
+original five-method results and archived configurations. See the
+[refined outcomes](#refined-adaptive-diffusion-extension) and
+[shared protocol](../burgers_nu_0p0031830989_alpha_0p5_10seed/README.md).
 
 ## Per-seed outcomes
 
@@ -226,12 +222,51 @@ retains these unfavorable outcomes, variability, and the seven paired contrasts.
 Reference limitations and unmeasured feature-region errors limit broader
 sharpness conclusions.
 
+
 ## Refined adaptive diffusion extension
 
-A ten-seed adaptive diffusion batch is prepared at ν = 0.001, with
-**alpha = 20, sigma₀ = 1e-6**, selected in tuning checkpoint `137a091`.
-It uses seeds 4000–4009 and the existing frozen controls, reference, and scoring
-grids. Training has not started; outputs will be added under
-`pacmann_adaptive_diffusion/`, preserving the five completed method directories.
-The [shared refined protocol](../burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
-gives reproduction instructions, execution conditions, reporting, and limitations.
+All ten adaptive runs completed at **ν = 0.001, alpha = 20**, using
+frozen sigma₀ = 1e-6 selected before evaluation. Alpha comes from the
+ten-seed development decision in tuning checkpoint `137a091`; all new runs
+record training revision `a77af26`. The original reference, scoring grids,
+training settings, and five method directories remain unchanged. The
+[shared refined protocol](../burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+gives reproduction instructions and the shared-GPU execution conditions.
+
+
+Solution L2 is percent. All ten seeds are retained; SD is the sample standard
+deviation. Trimmed means remove one minimum and one maximum independently
+for solution L2 and residual RMS. Training seconds exclude final evaluation
+and reflect the declared GPU concurrency; they do not measure isolated sampler cost.
+
+| Seed | Solution MSE | Solution L2 (%) | Residual RMS | Boundary RMSE | Initial RMSE | Training seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [4000](pacmann_adaptive_diffusion/seed_4000/metrics.json) | 0.1283566 | 57.78076 | 4.581204 | 0.001536629 | 0.02369177 | 17227.27 |
+| [4001](pacmann_adaptive_diffusion/seed_4001/metrics.json) | 0.2831811 | 85.82351 | 11.80229 | 0.005957015 | 0.1154952 | 17211.97 |
+| [4002](pacmann_adaptive_diffusion/seed_4002/metrics.json) | 0.01827095 | 21.79991 | 1.352381 | 0.0009824819 | 0.007024995 | 17199.25 |
+| [4003](pacmann_adaptive_diffusion/seed_4003/metrics.json) | 0.2665145 | 83.25965 | 6.526119 | 0.001982822 | 0.1232034 | 17232.98 |
+| [4004](pacmann_adaptive_diffusion/seed_4004/metrics.json) | 0.2131275 | 74.455 | 9.506607 | 0.003543185 | 0.1087544 | 17221.97 |
+| [4005](pacmann_adaptive_diffusion/seed_4005/metrics.json) | 0.155908 | 63.68078 | 6.903924 | 0.001305881 | 0.01380113 | 17258.87 |
+| [4006](pacmann_adaptive_diffusion/seed_4006/metrics.json) | 0.1329322 | 58.80162 | 4.953942 | 0.003192679 | 0.1436486 | 17226.16 |
+| [4007](pacmann_adaptive_diffusion/seed_4007/metrics.json) | 0.2024457 | 72.56521 | 6.071774 | 0.003254524 | 0.03754911 | 17170.16 |
+| [4008](pacmann_adaptive_diffusion/seed_4008/metrics.json) | 0.03237951 | 29.0208 | 2.138994 | 0.003352401 | 0.06625113 | 17202.54 |
+| [4009](pacmann_adaptive_diffusion/seed_4009/metrics.json) | 0.1355892 | 59.38637 | 5.252069 | 0.001785961 | 0.03429644 | 17229.18 |
+| Mean ± sample SD | 0.1568705 ± 0.08804409 | 60.65736 ± 21.10718 | 5.90893 ± 3.111864 | 0.002689358 ± 0.001486626 | 0.06737161 ± 0.05095512 | 17218.04 ± 23.81276 |
+| 10% trimmed mean | — | 62.36877 | 5.741829 | — | — | — |
+
+### Paired contrasts
+
+Differences are adaptive diffusion minus the named comparator, over the same
+ten seeds. Solution differences are percentage points; residual differences
+retain RMS units. Counts are improved / tied / worse.
+
+| Comparator | Solution difference, mean ± sample SD | Improved / tied / worse | Residual difference, mean ± sample SD | Improved / tied / worse |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed Hammersley | +9.622668 ± 33.70282 | 3 / 0 / 7 | +2.130619 ± 3.436656 | 2 / 0 / 8 |
+| Random resampling | +18.44401 ± 25.0737 | 3 / 0 / 7 | +3.027159 ± 2.284905 | 1 / 0 / 9 |
+| RAD | +4.519584 ± 21.66775 | 4 / 0 / 6 | +2.524769 ± 3.423531 | 2 / 0 / 8 |
+| PACMANN | +11.52258 ± 32.15755 | 3 / 0 / 7 | +2.388253 ± 2.545314 | 3 / 0 / 7 |
+| Constant diffusion | -0.03258317 ± 25.22971 | 6 / 0 / 4 | +1.047487 ± 4.203032 | 3 / 0 / 7 |
+
+The [study-level synthesis](../../../docs/results.md#refined-adaptive-diffusion-evaluation)
+compares regimes and records the limitations of this exploratory follow-up.

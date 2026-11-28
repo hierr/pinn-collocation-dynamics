@@ -45,6 +45,12 @@ CASES = [
 ]
 # Keep pi/100 in the complete analysis; its inclusion in the main slides is deferred.
 PRESENTATION_CASES = (0, 2, 3, 4)
+# Use the refined alpha 0.5 batch while retaining the earlier alpha 1 campaign.
+ADAPTIVE_CAMPAIGNS = {
+    "output/burgers/burgers_nu_0p0031830989_10seed": (
+        "output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed"
+    ),
+}
 METHODS = [
     "fixed_hammersley",
     "random_resampling",
@@ -148,20 +154,25 @@ def main():
             source_method = (
                 "pacmann_diffusion" if method == ADAPTIVE and nu == 0.1 else method
             )
+            source_campaign = (
+                ADAPTIVE_CAMPAIGNS.get(campaign, campaign)
+                if method == ADAPTIVE
+                else campaign
+            )
             reused = source_method != method
-            if method == ADAPTIVE and not (ROOT / campaign / source_method).is_dir():
+            if method == ADAPTIVE and not (
+                ROOT / source_campaign / source_method
+            ).is_dir():
                 continue
             expected_methods = common["methods"]
             if source_method == ADAPTIVE:
                 frozen = yaml.safe_load(
-                    (ROOT / "config" / f"{Path(campaign).name}.yaml").read_text()
+                    (ROOT / "config" / f"{Path(source_campaign).name}.yaml").read_text()
                 )
-                expected_methods = dict(
-                    common["methods"], **{ADAPTIVE: frozen["methods"][ADAPTIVE]}
-                )
+                expected_methods = frozen["methods"]
             solution_errors, residual_errors, profiles = [], [], []
             for seed in SEEDS:
-                run = ROOT / campaign / source_method / f"seed_{seed}"
+                run = ROOT / source_campaign / source_method / f"seed_{seed}"
                 required = (
                     "config.yaml",
                     "metadata.json",
@@ -176,13 +187,13 @@ def main():
                     any(
                         config[key] != common[key]
                         for key in (
-                            "campaign",
                             "problem",
                             "evaluation",
                             "network",
                             "training",
                         )
                     )
+                    or config["campaign"] != Path(source_campaign).name
                     or not np.isclose(
                         config["problem"]["viscosity"], nu, rtol=1e-12, atol=0
                     )
@@ -284,7 +295,7 @@ def main():
         (method, baseline) for baseline in METHODS[:2] for method in METHODS[2:]
     ]
     contrasts += [(METHODS[1], METHODS[0]), (METHODS[4], METHODS[3])]
-    contrasts += [(ADAPTIVE, METHODS[3]), (ADAPTIVE, METHODS[4])]
+    contrasts += [(ADAPTIVE, baseline) for baseline in METHODS[2:5]]
     paired_rows, ratio_rows = [], []
     for case_index, (_, _, nu, gradient, _) in enumerate(CASES):
         for method, baseline in contrasts:

@@ -133,7 +133,10 @@ def test_selected_figures_preserve_case_values_and_pairing(
     )
 
 
-def test_retained_sources_reused_endpoint_and_incomplete_batch(tmp_path, monkeypatch):
+@pytest.mark.parametrize("refined", [False, True])
+def test_retained_sources_reused_endpoint_and_incomplete_batch(
+    tmp_path, monkeypatch, refined
+):
     """Read new retained runs, identify reused data, and never select incomplete seeds."""
     cases = [
         ("output/burgers/smooth", "0.1", 0.1, 4.2, 0.24),
@@ -146,6 +149,10 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(tmp_path, monkeyp
     monkeypatch.setattr(comparison, "FIGURES", tmp_path / "figures")
     monkeypatch.setattr(comparison, "PRESENTATION_FIGURES", tmp_path / "slides")
     monkeypatch.setattr(comparison, "PRESENTATION_CASES", (0, 1))
+    adaptive_campaign = "output/burgers/sharp_refined" if refined else cases[1][0]
+    monkeypatch.setattr(
+        comparison, "ADAPTIVE_CAMPAIGNS", {cases[1][0]: adaptive_campaign}
+    )
     captured = []
     monkeypatch.setattr(
         comparison, "plot_comparisons", lambda *args: captured.append(args)
@@ -204,6 +211,32 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(tmp_path, monkeyp
                     reference=np.ones((4, 1)),
                     prediction=np.ones((4, 1)) + error,
                 )
+    if refined:
+        # The revised batch has a distinct campaign, alpha, and one-method configuration.
+        frozen["campaign"] = "sharp_refined"
+        frozen["methods"] = {comparison.ADAPTIVE: {"sigma": 1e-4, "alpha": 0.5}}
+        (tmp_path / "config/sharp_refined.yaml").write_text(yaml.safe_dump(frozen))
+        for seed in range(3):
+            run = tmp_path / adaptive_campaign / comparison.ADAPTIVE / f"seed_{seed}"
+            run.mkdir(parents=True)
+            previous = tmp_path / cases[1][0] / comparison.ADAPTIVE / f"seed_{seed}"
+            for name in ("status.json", "metadata.json"):
+                (run / name).write_bytes((previous / name).read_bytes())
+            (run / "config.yaml").write_text(
+                yaml.safe_dump(
+                    dict(frozen, selected_method=comparison.ADAPTIVE, selected_seed=seed)
+                )
+            )
+            error = 0.005 * (seed + 1)
+            (run / "metrics.json").write_text(
+                json.dumps({"final_relative_l2": error, "final_residual_rms": error})
+            )
+            np.savez(
+                run / "predictions.npz",
+                coordinates=coords,
+                reference=np.ones((4, 1)),
+                prediction=np.ones((4, 1)) + error,
+            )
     comparison.main()
     with (comparison.OUT / "final_metrics.csv").open() as f:
         rows = list(csv.DictReader(f))
@@ -214,12 +247,29 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(tmp_path, monkeyp
         "pacmann_diffusion/" in row["source_run"] for row in reused
     )
     assert all(row["source_revision"] == "test-source" for row in rows)
+    with (comparison.OUT / "paired_summary.csv").open() as f:
+        paired_rows = list(csv.DictReader(f))
+    assert len(
+        [
+            row
+            for row in paired_rows
+            if row["method"] == comparison.ADAPTIVE and row["baseline"] == "rad"
+        ]
+    ) == 4
+    revised_rows = [
+        row for row in rows if row["method"] == comparison.ADAPTIVE and row["nu"] != "0.1"
+    ]
+    assert all(row["source_run"].startswith(adaptive_campaign) for row in revised_rows)
     errors = captured[0][0]
+    np.testing.assert_allclose(
+        errors[1, comparison.ADAPTIVE, "solution_l2_percent"],
+        np.arange(1, 4) * (0.5 if refined else 1),
+    )
     np.testing.assert_array_equal(
         errors[0, comparison.ADAPTIVE, "solution_l2_percent"],
         errors[0, "pacmann_diffusion", "solution_l2_percent"],
     )
-    (tmp_path / cases[1][0] / comparison.ADAPTIVE / "seed_2/predictions.npz").unlink()
+    (tmp_path / adaptive_campaign / comparison.ADAPTIVE / "seed_2/predictions.npz").unlink()
     with pytest.raises(ValueError, match="Incomplete planned run"):
         comparison.main()
     assert len(captured) == 2

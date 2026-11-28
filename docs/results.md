@@ -433,29 +433,29 @@ below.
 This post hoc comparison retains all 250 original final models from the campaigns
 at `nu = 0.1`, `pi/100`, `0.01`, `0.01/pi`, and `0.001`. The
 [analysis script](../scripts/analysis/burgers_regime_comparison.py), originally
-transferred from `analysis` commit `2f8af94`, reads the archived run files in the
-current campaign directories. It also includes the ten completed adaptive
-diffusion runs at `nu = 0.01/pi`, using frozen `sigma = 1e-4`, `alpha = 1`.
+transferred from `analysis` commit `2f8af94`, now includes the 30 refined adaptive
+diffusion runs: alpha 20 at `0.01` and `0.001`, and alpha 0.5 at `0.01/pi`.
+The latter has its own campaign and replaces the initial alpha 1 batch only
+in the current cross-regime figures. Those earlier ten runs remain retained
+and reported separately below. The figures show 280 distinct trained models.
 At `nu = 0.1`, the adaptive procedure selected the constant-diffusion endpoint;
 its plotted values reuse the same ten outcomes and are explicitly labelled.
-There are 260 distinct trained models. Adaptive diffusion at `pi/100`, `0.01`,
-and `0.001` has not run and is marked as missing, without fabricated values or
-lines connecting across unobserved regimes. The adaptive follow-up was motivated
-by previously inspected evaluation outcomes; it is not untouched confirmation.
-Solution scores recomputed from saved predictions match the archived final
-scores; residual RMS values are the archived independent-grid evaluations.
-No new training or inference is performed. All planned seeds remain in the
-comparison, including large-error outcomes.
+Adaptive diffusion at `pi/100` was excluded from this extension and is marked
+as missing. No missing values are fabricated or bridged across unobserved cases.
 
-At `nu = 0.01/pi`, adaptive diffusion's mean solution error is 19.2108% and mean
-residual RMS is 1.30777, versus 12.7292% and 0.77939 for constant diffusion.
-It has lower errors in five of ten pairs for each metric, but worse means;
-the median solution error is also higher (0.15876% versus 0.11632%). These
-outcomes do not support an overall improvement at this setting. The new paired
-effect panels compare adaptive diffusion directly against both PACMANN and
-constant diffusion. The [bounded refinement](research_context.md#bounded-alpha-refinement)
-will revisit alpha selection before further adaptive evaluation at `0.01` and
-`0.001`; the earlier `pi/100` comparison remains retained.
+Solution scores recomputed from saved predictions match archived final scores;
+residual RMS values are the archived independent-grid evaluations. Figure
+production requires no new training or inference. All planned seeds remain,
+including large-error outcomes. The [refined evaluation](#refined-adaptive-diffusion-evaluation)
+was motivated by previously inspected outcomes and is not untouched confirmation.
+
+**Initial alpha 1 follow-up, retained separately.** At `nu = 0.01/pi`, its mean
+solution error was 19.2108% and mean residual RMS 1.30777, versus 12.7292% and
+0.77939 for constant diffusion. It had lower errors in five of ten pairs for
+each metric, but worse means; median solution error was also higher (0.15876%
+versus 0.11632%). These results did not support an overall improvement at that
+setting. The current plots use the subsequently frozen alpha 0.5 setting;
+the paired effect panels compare it directly with PACMANN and constant diffusion.
 
 A post hoc [checkpoint attenuation diagnostic](../output/burgers/burgers_nu_0p0031830989_10seed/diagnostics/adaptive_diffusion_attenuation.png)
 contrasts selected seeds 4002 and 4007 across the phase-3 L-BFGS, phase-4 Adam,
@@ -477,13 +477,13 @@ Per-method means, sample SDs, and trimmed means remain in the campaign sections.
 | 0.1 | Random resampling | 0.01250 | RAD | 0.0005411 |
 | pi/100 | Fixed Hammersley | 0.009627 | Fixed Hammersley | 0.0006763 |
 | 0.01 | Fixed Hammersley | 0.01156 | RAD | 0.0008902 |
-| 0.01/pi | RAD | 0.4250 | RAD | 0.01489 |
+| 0.01/pi | PACMANN + adaptive diffusion | 0.09040 | PACMANN + adaptive diffusion | 0.004860 |
 | 0.001 | Random resampling | 42.213 | Random resampling | 2.88177 |
 
 At `nu=0.01/pi`, PACMANN has the lowest median solution error (0.05659%,
 compared with RAD's 0.06642%), but large errors lift its mean to 11.913%.
 The distinction between typical accuracy and unfavorable outcomes is retained
-rather than resolved by discarding seeds. At `nu=0.001`, all five methods have
+rather than resolved by discarding seeds. At `nu=0.001`, all six methods have
 large mean and median solution errors: method medians range from 36.009% to
 61.535%. Random resampling has the lowest mean and median on both metrics.
 The favorable typical PACMANN outcome at `nu=0.01/pi` does not extend to this
@@ -730,10 +730,114 @@ screening used three or six concurrent seeds per batch and finalist extensions
 used four. Keep timings separate from the historical RTX 5070 evaluations.
 
 The [frozen follow-up protocol](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
-prepares 30 evaluation runs on seeds 4000–4009; none have started. The earlier
+completed all 30 evaluation runs on seeds 4000–4009. The earlier
 alpha 1 evaluation at ν = 0.01/π remains retained. These development results
 do not establish evaluation improvement or a local-attenuation advantage.
 Previously inspected evaluation outcomes motivated refinement, limiting
 confirmation claims. The constant endpoint at ν = 0.1 is retained, and π/100
 is excluded from this extension. No further search expansion or controller
 change is part of the accepted round.
+
+
+## Refined adaptive diffusion evaluation
+
+All **30 frozen-setting runs** completed on paired seeds 4000–4009, after
+alpha selection in tuning checkpoint `137a091`. New runs record source
+`a77af26`, the accepted per-viscosity references, and the pinned dependency
+versions. The [shared campaign protocol](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
+links all three configurations and per-seed results. Restoring all final
+checkpoints reproduced saved predictions and all five scientific metrics;
+initial designs match the original controls, constraints stay fixed, and
+physics points do not move during L-BFGS. No execution failures were reported.
+All large-error outcomes remain in the summaries.
+
+Primary summaries use all ten seeds. Solution L2 is percent and residual RMS
+is unnormalized. Supplementary trimmed means remove one minimum and one maximum
+independently for each metric; they do not replace the primary means or remove
+pairs. The method was selected using solution error, without residual retuning.
+
+| ν | α | Solution L2 (%), mean ± sample SD | Median L2 (%) | Trimmed L2 (%) | Residual RMS, mean ± sample SD | Trimmed residual RMS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.01/π | 0.5 | 0.09039798 ± 0.06054586 | 0.06735393 | 0.07886158 | 0.004860189 ± 0.001355511 | 0.004708594 |
+| 0.01 | 20 | 0.02713751 ± 0.01106522 | 0.02410667 | 0.02628926 | 0.001595 ± 0.0005213539 | 0.001515103 |
+| 0.001 | 20 | 60.65736 ± 21.10718 | 61.53358 | 62.36877 | 5.90893 ± 3.111864 | 5.741829 |
+
+### Paired comparisons with the existing methods
+
+Differences are adaptive diffusion minus the named comparator, over the same ten
+seeds. Negative values favor adaptive diffusion. Solution differences are
+percentage points; residual differences retain RMS units. Counts are improved /
+tied / worse. All comparisons retain every seed.
+
+| ν | Comparator | Solution difference, mean ± sample SD | Improved / tied / worse | Residual difference, mean ± sample SD | Improved / tied / worse |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0.01/π | Fixed Hammersley | -6.70473 ± 20.1032 | 10 / 0 / 0 | -0.439601 ± 1.30799 | 10 / 0 / 0 |
+| 0.01/π | Random resampling | -0.35754 ± 0.333966 | 9 / 0 / 1 | -0.0152229 ± 0.00944659 | 10 / 0 / 0 |
+| 0.01/π | RAD | -0.334627 ± 1.11186 | 6 / 0 / 4 | -0.0100319 ± 0.0260637 | 5 / 0 / 5 |
+| 0.01/π | PACMANN | -11.8229 ± 25.0688 | 5 / 0 / 5 | -0.58907 ± 1.24222 | 6 / 0 / 4 |
+| 0.01/π | Constant diffusion | -12.6388 ± 23.5336 | 5 / 0 / 5 | -0.77453 ± 1.55783 | 7 / 0 / 3 |
+| 0.01 | Fixed Hammersley | +0.0155808 ± 0.0120318 | 1 / 0 / 9 | +0.000678492 ± 0.000557649 | 0 / 0 / 10 |
+| 0.01 | Random resampling | +0.00764 ± 0.0129465 | 3 / 0 / 7 | +0.000388864 ± 0.000526824 | 2 / 0 / 8 |
+| 0.01 | RAD | +0.00990091 ± 0.0125206 | 3 / 0 / 7 | +0.00070478 ± 0.000457619 | 0 / 0 / 10 |
+| 0.01 | PACMANN | -0.00530288 ± 0.0186071 | 7 / 0 / 3 | -0.000206194 ± 0.000555323 | 8 / 0 / 2 |
+| 0.01 | Constant diffusion | +0.00140947 ± 0.00849228 | 5 / 0 / 5 | +2.40483e-05 ± 0.000331067 | 5 / 0 / 5 |
+| 0.001 | Fixed Hammersley | +9.62267 ± 33.7028 | 3 / 0 / 7 | +2.13062 ± 3.43666 | 2 / 0 / 8 |
+| 0.001 | Random resampling | +18.444 ± 25.0737 | 3 / 0 / 7 | +3.02716 ± 2.2849 | 1 / 0 / 9 |
+| 0.001 | RAD | +4.51958 ± 21.6678 | 4 / 0 / 6 | +2.52477 ± 3.42353 | 2 / 0 / 8 |
+| 0.001 | PACMANN | +11.5226 ± 32.1575 | 3 / 0 / 7 | +2.38825 ± 2.54531 | 3 / 0 / 7 |
+| 0.001 | Constant diffusion | -0.0325832 ± 25.2297 | 6 / 0 / 4 | +1.04749 ± 4.20303 | 3 / 0 / 7 |
+
+At **ν = 0.01/π**, adaptive diffusion has the lowest observed mean solution
+and residual errors among the six methods. All ten solution errors lie between
+**0.04106% and 0.23203%**; no outcome approaches the earlier large-error runs.
+Both metrics improve in all ten pairs against fixed Hammersley. Against random
+resampling, solution error improves in nine pairs and residual RMS in all ten.
+The advantage over ordinary PACMANN and constant diffusion is mainly in the
+large-error tail: solution error improves in only five of ten pairs against
+each, while mean error drops substantially. PACMANN retains a lower median
+solution error (0.05659% versus 0.06735%); the median same-seed solution ratio
+against constant diffusion is 1.018, despite adaptive diffusion's lower mean.
+The outcome supports lower errors in this batch, not an established bound on
+instability or tail risk.
+
+The initial alpha 1 batch at this viscosity remains in
+`burgers_nu_0p0031830989_10seed/pacmann_adaptive_diffusion/`. Changing to the
+separately selected alpha 0.5 lowers mean solution error from **19.2108% to
+0.09040%**, median from 0.15876% to 0.06735%, and mean residual RMS from
+1.30777 to 0.004860. Both errors improve in seven of ten paired seeds. The
+initial data have not been overwritten or relabelled as the new setting.
+
+At **ν = 0.01**, adaptive diffusion lowers both mean errors relative to ordinary
+PACMANN, with lower solution error in seven pairs and residual RMS in eight.
+Constant diffusion nevertheless has slightly lower means for both metrics;
+each metric improves in five of ten adaptive-versus-constant pairs. Fixed
+Hammersley has lower solution error in nine pairs and lower residual RMS in all
+ten. Local attenuation does not provide an additional overall benefit over
+constant diffusion in this smoother case.
+
+At **ν = 0.001**, solution errors remain large, from 21.7999% to 85.8235%.
+Mean solution error is almost unchanged from constant diffusion (60.6574%
+versus 60.6899%), but mean residual RMS rises from 4.86144 to 5.90893. Random
+resampling retains lower mean solution and residual errors. This result does
+not support adaptive diffusion as a remedy for the sharper regime under the
+current budget.
+
+The favorable result is conditional on the tested ν = 0.01/π setting. Adaptive
+diffusion was tuned per viscosity after earlier evaluation outcomes had been
+inspected; these paired seeds do not provide untouched confirmation. Ten seeds
+do not establish stability or general superiority, and the attenuation rule
+also changes total injected noise. These comparisons do not isolate spatial
+localization as the cause of the improvement. Reference limitations and the
+unmeasured feature-region errors remain as stated in the study context.
+
+Execution used float64 and the pinned stack on two RTX 5090 GPUs: ten concurrent
+seeds for ν = 0.01/π on one GPU, and two overlapping ten-seed viscosity batches
+sharing the other, up to 20 workers. Each worker used one numerical CPU thread.
+Different completion times changed contention. Retain the measured training
+seconds in campaign tables, but do not compare them directly with the original
+RTX 5070 timings or interpret them as isolated sampler cost. The matched
+RTX 5070 timing check remains pending. The four shared figures and their
+four-viscosity presentation copies now use the refined settings; the initial
+alpha 1 attenuation diagnostic remains explicitly associated with its original
+campaign. This completes the accepted extension without a further search or
+controller modification.

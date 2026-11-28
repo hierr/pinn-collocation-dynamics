@@ -51,8 +51,11 @@ completed 96 new development runs in tuning checkpoint `137a091`, selecting
 **alpha 0.5 at 0.01/π and alpha 20 at 0.01 and 0.001**. The two leading
 six-seed candidates per viscosity were extended to ten development seeds.
 The [refined evaluation protocol](output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
-prepares 30 runs on paired seeds 4000–4009; none have started. The original
-alpha 1 evaluation remains retained in its original campaign.
+completed all 30 runs on paired seeds 4000–4009. At 0.01/π, adaptive diffusion
+has the lowest observed mean solution and residual errors among the six methods;
+the other two cases do not improve overall on constant diffusion. See the
+[refined results](docs/results.md#refined-adaptive-diffusion-evaluation).
+The original alpha 1 evaluation remains retained in its original campaign.
 At ν = 0.1, retain the existing constant-diffusion endpoint; π/100 is excluded
 from this refinement. Implementation comes from development source `4b64662`,
 with initial selections recorded in `hyperparameter-tuning` checkpoint `42bce04`.

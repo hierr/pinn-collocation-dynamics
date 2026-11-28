@@ -316,13 +316,26 @@ finalist mean. See the [accepted development results](results.md#bounded-alpha-r
 No controller change or further candidate expansion is part of this round.
 
 The [frozen follow-up](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/README.md)
-is prepared for **30 runs on paired evaluation seeds 4000–4009**, with no
-training started. At `nu = 0.01` and `0.001`, add the adaptive method to the
-existing campaigns. At `nu = 0.01/pi`, preserve the completed alpha 1 batch and
-evaluate alpha 0.5 in `burgers_nu_0p0031830989_alpha_0p5_10seed`. Keep the other
-methods' original outcomes, fixed grids, and training settings. Their already
-inspected seeds make this an exploratory follow-up rather than untouched
-confirmation. Retain all planned outcomes and follow the recovery policy.
+completed **30 runs on paired evaluation seeds 4000–4009**, recording training
+revision `a77af26`. At `nu = 0.01` and `0.001`, adaptive results extend the existing
+campaigns. At `nu = 0.01/pi`, alpha 0.5 uses the distinct
+`burgers_nu_0p0031830989_alpha_0p5_10seed` campaign; the completed alpha 1 batch
+remains retained. Other methods' original outcomes, fixed grids, and training
+settings are unchanged.
+
+At `nu = 0.01/pi`, the refined setting has the lowest observed mean solution and
+residual errors, without the earlier large-error tail in these ten outcomes.
+It improves both metrics against fixed Hammersley in all ten paired seeds,
+but does not improve every pair against PACMANN or constant diffusion. At
+`nu = 0.01`, constant diffusion retains slightly lower means; at `nu = 0.001`,
+large solution errors persist and residual RMS is higher with adaptation.
+The [results](results.md#refined-adaptive-diffusion-evaluation) support a
+conditional benefit in the tested intermediate-sharp regime, rather than
+general superiority or established stability. The already inspected evaluation
+seeds make this an exploratory follow-up rather than untouched confirmation;
+the comparisons do not isolate spatial localization from changing total noise.
+All planned outcomes are retained. This closes the accepted refinement round;
+further controller changes or experiments require a new scientific decision.
 
 ### Reference characterization and regime coverage
 
