@@ -15,7 +15,8 @@ from matplotlib.lines import Line2D
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "output/burgers/regime_comparison"
 FIGURES = ROOT / "docs/figures/burgers_regime_comparison"
-PRESENTATION_FIGURES = ROOT / "docs/presentation/figures/burgers_regime_comparison"
+FOUR_REGIME_FIGURES = FIGURES / "four_regimes"
+FOCUSED_FIGURES = ROOT / "docs/figures/burgers_adaptive_diffusion"
 SEEDS = range(4000, 4010)
 # Peak gradients and times use the same native-grid reference characterization.
 CASES = [
@@ -160,9 +161,10 @@ def main():
                 else campaign
             )
             reused = source_method != method
-            if method == ADAPTIVE and not (
-                ROOT / source_campaign / source_method
-            ).is_dir():
+            if (
+                method == ADAPTIVE
+                and not (ROOT / source_campaign / source_method).is_dir()
+            ):
                 continue
             expected_methods = common["methods"]
             if source_method == ADAPTIVE:
@@ -334,7 +336,21 @@ def main():
     write_csv("physical_time_errors.csv", temporal_rows)
 
     plot_comparisons(errors, temporal, sigmas, range(len(CASES)), FIGURES)
-    plot_comparisons(errors, temporal, sigmas, PRESENTATION_CASES, PRESENTATION_FIGURES)
+    plot_comparisons(errors, temporal, sigmas, PRESENTATION_CASES, FOUR_REGIME_FIGURES)
+    sharp_case = next(index for index, case in enumerate(CASES) if case[1] == "0.01/π")
+    plot_temporal_focus(
+        temporal,
+        sharp_case,
+        METHODS[:5],
+        FOCUSED_FIGURES / "motivation_nu_0p0031830989.png",
+    )
+    plot_temporal_focus(
+        temporal,
+        sharp_case,
+        METHODS,
+        FOCUSED_FIGURES / "refined_nu_0p0031830989.png",
+        stacked=True,
+    )
     print(f"Saved five CSV tables in {OUT.relative_to(ROOT)}")
 
 
@@ -668,6 +684,79 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
     fig.savefig(destination / "solution_error_over_time.png", dpi=200)
     plt.close(fig)
     print(f"Saved four figures in {destination.relative_to(ROOT)}")
+
+
+def plot_temporal_focus(temporal, case_index, methods, output, *, stacked=False):
+    """Plot one regime's mean and median errors for an explicit set of methods."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    case = CASES[case_index]
+    fig, axes = plt.subplots(
+        2 if stacked else 1,
+        1 if stacked else 2,
+        figsize=(6.5, 6.8) if stacked else (11.5, 4.7),
+        sharex=True,
+        squeeze=False,
+    )
+    axes = axes.ravel()
+    handles = []
+    compact_labels = [
+        "Hammersley",
+        "Random",
+        "RAD",
+        "PACMANN",
+        "Const. diff.",
+        "Adaptive diff.",
+    ]
+
+    # Keep every seed, using the same profiles and method colors as the full comparison.
+    for method in methods:
+        index = METHODS.index(method)
+        times, profiles = temporal[case_index, method]
+        style = "--" if method == ADAPTIVE else "-"
+        label = compact_labels[index] if stacked else LABELS[index].replace("\n", " ")
+        for ax, values in zip(
+            axes, (np.mean(profiles, axis=0), np.median(profiles, axis=0))
+        ):
+            (line,) = ax.plot(
+                times,
+                values,
+                color=COLORS[index],
+                linestyle=style,
+                linewidth=2,
+                label=label,
+            )
+        handles.append(line)
+    for ax, title in zip(axes, ("Mean over ten seeds", "Median over ten seeds")):
+        peak = ax.axvline(case[4], color="black", linestyle=":", linewidth=1.2)
+        ax.set(yscale="log", xlim=(0, 0.99))
+        ax.set_title(title, fontsize=17, weight="semibold")
+        if not stacked:
+            ax.set_ylabel("Solution relative L2 (%)", fontsize=15)
+        ax.tick_params(labelsize=14)
+        ax.grid(alpha=0.22, linewidth=0.5)
+        ax.spines[["top", "right"]].set_visible(False)
+        if not stacked or ax is axes[-1]:
+            ax.set_xlabel("Physical time t", fontsize=15)
+    handles.append(peak)
+    if stacked:
+        fig.supylabel("Solution relative L2 (%)", x=0.025, y=0.59, fontsize=15)
+    fig.suptitle(
+        f"Final-model error at ν = {case[1]}", fontsize=18, weight="semibold", y=0.99
+    )
+    fig.legend(
+        handles=handles,
+        labels=[line.get_label() for line in handles[:-1]] + ["Peak gradient time"],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.005),
+        ncol=2 if stacked else 3,
+        fontsize=14 if stacked else 13,
+        frameon=False,
+        columnspacing=1.0,
+        handlelength=2,
+    )
+    fig.tight_layout(rect=(0, 0.22 if stacked else 0.19, 1, 0.94))
+    fig.savefig(output, dpi=200)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

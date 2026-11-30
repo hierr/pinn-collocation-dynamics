@@ -147,7 +147,8 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(
     monkeypatch.setattr(comparison, "SEEDS", range(3))
     monkeypatch.setattr(comparison, "OUT", tmp_path / "derived")
     monkeypatch.setattr(comparison, "FIGURES", tmp_path / "figures")
-    monkeypatch.setattr(comparison, "PRESENTATION_FIGURES", tmp_path / "slides")
+    monkeypatch.setattr(comparison, "FOUR_REGIME_FIGURES", tmp_path / "four_regimes")
+    monkeypatch.setattr(comparison, "FOCUSED_FIGURES", tmp_path / "focused")
     monkeypatch.setattr(comparison, "PRESENTATION_CASES", (0, 1))
     adaptive_campaign = "output/burgers/sharp_refined" if refined else cases[1][0]
     monkeypatch.setattr(
@@ -224,7 +225,9 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(
                 (run / name).write_bytes((previous / name).read_bytes())
             (run / "config.yaml").write_text(
                 yaml.safe_dump(
-                    dict(frozen, selected_method=comparison.ADAPTIVE, selected_seed=seed)
+                    dict(
+                        frozen, selected_method=comparison.ADAPTIVE, selected_seed=seed
+                    )
                 )
             )
             error = 0.005 * (seed + 1)
@@ -249,15 +252,20 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(
     assert all(row["source_revision"] == "test-source" for row in rows)
     with (comparison.OUT / "paired_summary.csv").open() as f:
         paired_rows = list(csv.DictReader(f))
-    assert len(
-        [
-            row
-            for row in paired_rows
-            if row["method"] == comparison.ADAPTIVE and row["baseline"] == "rad"
-        ]
-    ) == 4
+    assert (
+        len(
+            [
+                row
+                for row in paired_rows
+                if row["method"] == comparison.ADAPTIVE and row["baseline"] == "rad"
+            ]
+        )
+        == 4
+    )
     revised_rows = [
-        row for row in rows if row["method"] == comparison.ADAPTIVE and row["nu"] != "0.1"
+        row
+        for row in rows
+        if row["method"] == comparison.ADAPTIVE and row["nu"] != "0.1"
     ]
     assert all(row["source_run"].startswith(adaptive_campaign) for row in revised_rows)
     errors = captured[0][0]
@@ -269,7 +277,42 @@ def test_retained_sources_reused_endpoint_and_incomplete_batch(
         errors[0, comparison.ADAPTIVE, "solution_l2_percent"],
         errors[0, "pacmann_diffusion", "solution_l2_percent"],
     )
-    (tmp_path / adaptive_campaign / comparison.ADAPTIVE / "seed_2/predictions.npz").unlink()
+    (
+        tmp_path / adaptive_campaign / comparison.ADAPTIVE / "seed_2/predictions.npz"
+    ).unlink()
     with pytest.raises(ValueError, match="Incomplete planned run"):
         comparison.main()
     assert len(captured) == 2
+
+
+@pytest.mark.parametrize("stacked,count", [(False, 5), (True, 6)])
+def test_focused_temporal_views_keep_method_selection_and_seed_aggregates(
+    tmp_path, monkeypatch, stacked, count
+):
+    """Separate the five-method motivation from the six-method evaluation view."""
+    temporal = {}
+    times = np.array([0.0, 0.5, 0.99])
+    methods = comparison.METHODS[:count]
+    for index, method in enumerate(methods):
+        values = np.arange(30, dtype=float).reshape(10, 3) + index + 1
+        values[-1] *= 10
+        temporal[3, method] = times, values
+    figures = []
+    monkeypatch.setattr(
+        comparison.plt.Figure, "savefig", lambda figure, *a, **k: figures.append(figure)
+    )
+    comparison.plot_temporal_focus(
+        temporal, 3, methods, tmp_path / "focused.png", stacked=stacked
+    )
+    mean_axis, median_axis = figures[0].axes
+    for index, method in enumerate(methods):
+        np.testing.assert_allclose(
+            mean_axis.lines[index].get_ydata(), temporal[3, method][1].mean(axis=0)
+        )
+        np.testing.assert_allclose(
+            median_axis.lines[index].get_ydata(),
+            np.median(temporal[3, method][1], axis=0),
+        )
+    assert len(mean_axis.lines) == len(methods) + 1
+    legend = " ".join(text.get_text() for text in figures[0].legends[0].get_texts())
+    assert ("adaptive" in legend.lower()) == (count == 6)

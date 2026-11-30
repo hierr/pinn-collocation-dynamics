@@ -580,9 +580,12 @@ venv/bin/python -m scripts.analysis.burgers_regime_comparison
 ```
 
 Full five-viscosity figures go to `docs/figures/burgers_regime_comparison/`.
-The same script writes four-viscosity presentation selections to
-`docs/presentation/figures/burgers_regime_comparison/`, omitting only `pi/100`.
-Both figure sets are tracked. Regenerable
+The same script writes four-viscosity selections to
+`docs/figures/burgers_regime_comparison/four_regimes/`, omitting only `pi/100`.
+The preceding presentation retains its figure copies as a snapshot. Focused
+`nu = 0.01/pi` temporal views, with the original five methods and with the refined
+adaptive method, go to `docs/figures/burgers_adaptive_diffusion/`.
+All figure sets are tracked. Regenerable
 tables go to the ignored `output/burgers/regime_comparison/`.
 `final_metrics.csv` and `final_summary.csv`
 contain the individual scores and aggregates; `paired_seed_ratios.csv` and
