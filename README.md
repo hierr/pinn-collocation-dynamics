@@ -222,6 +222,7 @@ the saved-checkpoint controller illustration is generated separately:
 
 ```sh
 venv/bin/python -m scripts.illustrations.plot_burgers_adaptive_attenuation
+venv/bin/python -m scripts.illustrations.animate_pacmann_extensions
 latexmk -cd -r docs/presentation_adaptive_diffusion/.latexmkrc -pdf -interaction=nonstopmode -halt-on-error docs/presentation_adaptive_diffusion/presentation.tex
 ```
 

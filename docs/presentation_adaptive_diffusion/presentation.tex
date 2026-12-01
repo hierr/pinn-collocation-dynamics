@@ -28,37 +28,38 @@
 
 \begin{document}
 
-% 1. Preserve the previous title-page composition.
+% Preserve the previous title-page composition.
 \begin{frame}[plain]
   \titlepage
 \end{frame}
 
 \section{Study recap and motivation}
 
-% 2. Establish the scientific variable before introducing the controller.
+% Establish the scientific variable before introducing the controller.
 \begin{frame}{Why study collocation dynamics?}
-  The physics loss is evaluated on a finite set of points:
+  The physics loss is evaluated on a finite set of points $z_i=(x_i,t_i)$:
   \[
     \mathcal{L}_{\mathrm{PDE}}(\theta;Z)
-      = \frac{1}{N}\sum_{i=1}^{N}r_\theta(z_i)^2,
-      \qquad z_i=(x_i,t_i).
+      = \frac{1}{N}\sum_{i=1}^{N}r_\theta(z_i)^2.
   \]
   \begin{itemize}
+    \item $r_\theta(z_i)$ is the residual of the neural network at point $z_i$.
     \item Point locations determine where the PDE is enforced during training.
     \item Keeping, replacing, or moving points changes coverage and the
       optimization trajectory, even at the same point budget.
-    \item Concentrating points near difficult features may help, while leaving
-      other regions insufficiently constrained.
+    \item Concentrating points near difficult features may help.
   \end{itemize}
 \end{frame}
 
-% 3. Combine the known benchmark and research questions into a short recap.
+% Combine the known benchmark and research questions into a short recap.
 \begin{frame}{Burgers problem and research questions}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.50\textwidth}
       \textbf{Viscous Burgers equation}
       \[
-        u_t+u\,u_x-\nu u_{xx}=0.
+        \frac{\partial u}{\partial t}
+        +u\frac{\partial u}{\partial x}
+        -\nu\frac{\partial^2 u}{\partial x^2}=0.
       \]
       \[
         (x,t)\in[-1,1]\times[0,0.99],
@@ -67,9 +68,7 @@
         u(x,0)=-\sin(\pi x),
         \qquad u(\pm1,t)=0.
       \]
-      \small
-      Vary $\nu$ to change solution sharpness.
-      Numerical references are used only for evaluation.
+
     \end{column}
     \begin{column}{0.46\textwidth}
       \textbf{Research questions}
@@ -80,16 +79,34 @@
         \item Does diffusion improve PACMANN, and can local attenuation
           retain its useful effects?
       \end{enumerate}
-      \medskip
-      Assess solution error and PDE-residual error.
     \end{column}
   \end{columns}
-  \medskip
-  {\footnotesize\textbf{Displayed regimes.}
+  \bigskip
+  \small
+  Viscosity $\nu$ controls solution regime.\\
+  {\footnotesize\textbf{Experimental regimes:}
     $\nu=0.1,\;0.01,\;0.01/\pi,\;0.001$.}
 \end{frame}
 
-% 4. Introduce the original comparison before adding its sixth method.
+% Reuse the preceding deck's four-regime profiles and gradient characterization.
+\begin{frame}{Reference solutions across viscosity regimes}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\linewidth,height=0.63\textheight,keepaspectratio]{burgers_reference_slices.png}
+      \par\smallskip
+      {\footnotesize\textbf{Solution profiles.} Colors identify the four
+        physical times.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth,height=0.63\textheight,keepaspectratio]{burgers_reference_regimes.png}
+      \par\smallskip
+      {\footnotesize\textbf{Sharpness.} Each curve tracks the steepest spatial
+        slope over time; $G$ is its largest value.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Introduce the original comparison before adding its sixth method.
 \begin{frame}{Five ways to place the same interior point budget}
   \small
   \begin{tabular}{@{}p{0.27\textwidth}p{0.69\textwidth}@{}}
@@ -112,172 +129,168 @@
   \end{block}
 \end{frame}
 
-% 5. Reuse the fixed-landscape illustration without re-encoding its assets.
+% Reuse the fixed-landscape illustration without re-encoding its assets.
 \begin{frame}{Collocation sampling: a mechanism illustration}
   \centering
   \animategraphics[autoplay,loop,poster=first,
     width=\linewidth,height=0.78\textheight,keepaspectratio]
     {6}{../presentation/figures/collocation_methods_frames}{}{}
-  \par\smallskip
-  \href{run:../presentation/figures/collocation_methods.gif}{\footnotesize Open standalone GIF}
 \end{frame}
 
-% 6. This view contains only the five methods that motivated the extension.
+% This view contains only the five methods that motivated the extension.
 \begin{frame}{What motivated local diffusion control?}
   \centering
   \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{motivation_nu_0p0031830989.png}
   \par\smallskip
   \raggedright
   {\footnotesize\textbf{Observation.} Median profiles suggest different effects
-    before and after front development. They compare separately trained models;
-    combining their favorable behavior remains a hypothesis.}
+    before and after front development.}
 \end{frame}
 
 \section{From point ascent to adaptive diffusion}
 
-% 7. Keep coordinate optimization distinct from network-weight optimization.
-\begin{frame}{PACMANN moves points by coordinate-Adam ascent}
-  For one interior point $\mathbf z_k=(x_k,t_k)$:
-  \[
-    \mathbf G_k
-      = \nabla_{\mathbf z}\!\left[r_\theta(\mathbf z_k)^2\right],
-    \qquad
-    \mathbf d_k
-      = \eta\,
-        \frac{\widehat{\mathbf m}_k}
-             {\sqrt{\widehat{\mathbf v}_k}+\epsilon}.
-  \]
-  \[
-    \boxed{\mathbf z_{k+1}=\mathbf z_k+\mathbf d_k}
-  \]
-  \begin{itemize}
-    \item $\widehat{\mathbf m}_k,\widehat{\mathbf v}_k$ are bias-corrected
-      Adam moments of the coordinate gradient.
-    \item Hold network weights $\theta$ fixed during the point-movement substeps.
-    \item Move only interior PDE points; keep initial and boundary constraints fixed.
-  \end{itemize}
-  \medskip
-  {\footnotesize\textbf{Movement index.} $k$ counts artificial coordinate
-    substeps, not physical time or network-training iterations.}
-\end{frame}
+% % Figure 1 is reproduced from the local CC BY 4.0 paper, with only its page cropped.
+% % Source: doi:10.1016/j.cma.2025.118723, PDF page 4, Figure 1.
+% \begin{frame}{PACMANN: points climb the squared-residual landscape}
+%   \begin{columns}[c,onlytextwidth]
+%     \begin{column}{0.51\textwidth}
+%       \centering
+%       \includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{figures/pacmann_paper_figure_1.pdf}
+%     \end{column}
+%     \begin{column}{0.45\textwidth}
+%       \begin{itemize}
+%         \item Contours represent the squared PDE residual at fixed network weights.
+%         \item Arrows show successive ascent steps from each initial point.
+%         \item Training then continues with the updated collocation points.
+%       \end{itemize}
+%     \end{column}
+%   \end{columns}
+%   \smallskip
+%   {\footnotesize\textbf{Source.} Visser, Heinlein, and Giovanardi (2026),
+%     Fig.\ 1\textsuperscript{\cite{pacmann}}. Reproduced under CC BY 4.0.}
+% \end{frame}
 
-% 8. Introduce the noise with the exact convention used in the retained runs.
-\begin{frame}{Add constant diffusion to the point motion}
-  \[
-    \boxed{
-    \mathbf z_{k+1}
-      = \mathbf z_k+\mathbf d_k
-        +\frac{\sigma_0}{\sqrt K}\,\mathbf D\,\boldsymbol\xi_k
-    }
-  \]
-  \[
-    \boldsymbol\xi_k\sim\mathcal N(\mathbf0,\mathbf I_2),
-    \qquad
-    \mathbf D=\operatorname{diag}(L_x,L_t).
-  \]
-  \begin{itemize}
-    \item $\sigma_0$: base noise amplitude, selected separately per viscosity.
-    \item $\mathbf D$: scale each coordinate by its domain width;
-      here $L_x=2$, $L_t=0.99$.
-    \item $K=15$ independent noise increments per movement event.
-  \end{itemize}
-  \medskip
-  {\footnotesize\textbf{Scaling.} For the sum of independent constant-noise
-    increments, $1/\sqrt K$ keeps covariance equal to $\sigma_0^2\mathbf D^2$.}
-\end{frame}
-
-% 9. Attribute the conductivity function without implying a PINN guarantee.
-\begin{frame}{Perona--Malik: attenuate diffusion near large gradients}
-  Image diffusion\textsuperscript{\cite{perona}}:
-  \[
-    \frac{\partial I}{\partial\tau}
-      =\nabla\!\cdot\!\left[c(|\nabla I|)\,\nabla I\right].
-  \]
-  One proposed conductivity is
-  \[
-    \boxed{c(s)=\frac{1}{1+(s/\kappa)^2}},
-    \qquad \kappa>0.
-  \]
-  \begin{itemize}
-    \item Larger diffusion within low-gradient regions.
-    \item Reduced diffusion across strong image edges.
-    \item $\kappa$ controls the gradient scale; $\tau$ is image-diffusion time.
-  \end{itemize}
-  \medskip
-  {\footnotesize\textbf{Motivation for our adaptation.}
-    Use a gradient-dependent factor to control collocation noise.}
-\end{frame}
-
-% 10. The conductivity-inspired factor controls variance, hence its square root.
-\begin{frame}{Our controller uses the predicted solution gradient}
-  \[
-    g_\theta(\mathbf z)=|\partial_xu_\theta(\mathbf z)|,
-    \qquad
-    g_{\mathrm{base}}=\max_x|\partial_xu_0(x)|=\pi.
-  \]
-  \[
-    a_\theta(\mathbf z)
-      =\frac{1}{\sqrt{1+
-          [g_\theta(\mathbf z)/(\alpha g_{\mathrm{base}})]^2}},
-    \qquad \sigma_{\mathrm{eff}}=\sigma_0 a_\theta.
-  \]
-  \[
-    \boxed{
-    \mathbf z_{k+1}
-      =\mathbf z_k+\mathbf d_k+
-        \frac{\sigma_0}{\sqrt K}\,
-        \mathbf D\,a_\theta(\mathbf z_k)\,\boldsymbol\xi_k
-    }
-  \]
-  \small
-  \begin{itemize}
-    \item Recompute the sensor before every coordinate substep.
-    \item At $g_\theta=\alpha g_{\mathrm{base}}$, noise variance is halved.
-    \item Residual gradients drive ascent; solution gradients control noise.
-  \end{itemize}
-\end{frame}
-
-\section{Evaluation}
-
-% 11. Keep procedure and selected settings together instead of scattering metadata.
-\begin{frame}{Matched controls and development-selected settings}
+% Show the gradient explicitly; Adam is an implementation detail stated below.
+\begin{frame}{PACMANN: gradient ascent in the point coordinates}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.49\textwidth}
-      \small
-      \textbf{Matched training and scoring}
-      \begin{itemize}
-        \item DeepXDE\textsuperscript{\cite{deepxde}} / PyTorch; float64.
-        \item 2,500 PDE; 80 boundary; 160 initial points.
-        \item Five Adam / L-BFGS phases; points move during Adam only.
-        \item Solution grid: $1024\times199$.
-        \item Independent residual grid: $1024\times200$.
-      \end{itemize}
+    \begin{column}{0.64\textwidth}
+      For one interior point $\mathbf z_k=(x_k,t_k)$:
+      \smallskip
+      \[
+        \boxed{\mathbf z_{k+1}
+          =\underbrace{\mathbf z_k}_{\text{current point}}
+          +\underbrace{\eta\,\nabla_{\mathbf z}r_\theta(\mathbf z_k)^2}_{\text{ascent toward larger residual}}}
+      \]
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \small
-      \textbf{Frozen controller settings}
-      \begin{center}
-        \begin{tabular}{@{}lrr@{}}
-          \toprule
-          $\nu$ & $\sigma_0$ & $\alpha$ \\
-          \midrule
-          $0.1$ & $10^{-5}$ & $\infty$ \\
-          $0.01$ & $10^{-3}$ & $20$ \\
-          $0.01/\pi$ & $10^{-4}$ & $0.5$ \\
-          $0.001$ & $10^{-6}$ & $20$ \\
-          \bottomrule
-        \end{tabular}
-      \end{center}
-      $\alpha$: six-seed screening; top two candidates extended to ten seeds.
-      Select by mean final solution error, with $\sigma_0$ fixed.
+    \begin{column}{0.31\textwidth}
+      \centering
+      \animategraphics[autoplay,loop,poster=first,
+        width=\linewidth,height=0.35\textheight,keepaspectratio]
+        {6}{figures/pacmann_motion_frames}{}{}
     \end{column}
   \end{columns}
-  \medskip
-  {\footnotesize\textbf{Evaluation.} Ten paired seeds per regime, retaining all
-    outcomes. Thirty new runs; $\nu=0.1$ reuses the constant-diffusion endpoint.}
+  \small
+  \begin{itemize}
+    \item \textbf{Simplification:} equations show plain ascent with step size $\eta$.
+      The implementation uses Adam moments and bias correction.
+    \item Hold network weights fixed during movement, only interior PDE points move. $k$ counts coordinate substeps.
+  \end{itemize}
 \end{frame}
 
-% 12. The first planned seed illustrates the response, not a selected best outcome.
+% Keep the same ascent notation and write the coordinate scaling explicitly.
+\begin{frame}{PACMANN with constant diffusion}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      Add an independent Gaussian perturbation $\boldsymbol\xi_k\sim\mathcal N(\mathbf0,\mathbf I_2)$ at each coordinate substep:
+      \[
+        \boxed{
+        \mathbf z_{k+1}
+          =\mathbf z_k
+            +\underbrace{\eta\,\nabla_{\mathbf z}r_\theta(\mathbf z_k)^2}_{\text{residual ascent}}
+            +\underbrace{\frac{\sigma_0}{\sqrt K}\,
+              \operatorname{Diag}(L_x,L_t)\,\boldsymbol\xi_k}_{\text{Gaussian perturbation}}
+        }
+      \]
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \animategraphics[autoplay,loop,poster=first,
+        width=\linewidth,height=0.35\textheight,keepaspectratio]
+        {6}{figures/constant_diffusion_motion_frames}{}{}
+    \end{column}
+  \end{columns}
+  \small
+  \begin{itemize}
+    \item $\sigma_0$ sets the base noise amplitude; $K$ is the number of coordinate
+      substeps per sampling event.
+    \item $L_x$ and $L_t$ scale noise by the domain widths.
+    \item $1/\sqrt K$ keeps the accumulated noise variance fixed when summing
+      $K$ independent constant-noise increments.
+  \end{itemize}
+\end{frame}
+
+% Attribute the conductivity function without implying a PINN guarantee.
+\begin{frame}{Perona--Malik\textsuperscript{\cite{perona}}: attenuate diffusion near large gradients}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      Anisotropic image diffusion over a smoothing time $\tau$:
+      \[
+        \frac{\partial I}{\partial\tau}
+          =\nabla\!\cdot\!\left[c(s)\,\nabla I\right],
+      \]
+      where $I$ is pixel intensity and $s=|\nabla I|$. One proposed conductivity is
+      \[
+        \boxed{c(s)=\frac{1}{1+(s/\kappa)^2}},
+        \qquad \kappa>0.
+      \]
+      \small
+      \begin{itemize}
+        \item Larger diffusion within low-gradient regions $s / \kappa \rightarrow 0 \implies c(s) \rightarrow 1$.
+        \item Reduced diffusion across strong image edges $s / \kappa \rightarrow \infty \implies c(s) \rightarrow 0$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{figures/anisotropic_diffusion.png}
+      \par\smallskip
+      \includegraphics[width=\linewidth,height=0.27\textheight,keepaspectratio]{figures/edge_detection_anisotropic_diffusion.png}
+      \par\smallskip
+      {\scriptsize Images: Perona and Malik (1990).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Expand the attenuation in the update rather than introducing extra aliases.
+\begin{frame}{Adaptive diffusion: less noise near large solution gradients}
+  For our case, the conductivity function is applied to the spatial gradient of the network solution $s = |\partial u_\theta/\partial x|$:
+  \[
+    c(s)=\frac{1}{1+(s/\kappa g_{\mathrm{base}})^2}, \qquad \kappa>0.
+  \]
+  \[
+    \boxed{
+    \mathbf z_{k+1}
+      =\mathbf z_k
+      +\underbrace{\eta\,\nabla_{\mathbf z}r_\theta(\mathbf z_k)^2}_{\text{residual ascent}}
+      +\underbrace{
+        \sqrt{\frac{c(s)}{K}}\sigma_0\operatorname{Diag}(L_x,L_t)\,\boldsymbol\xi_k}_{\text{gradient-attenuated noise}}
+    }
+  \]
+  \begin{itemize}
+    \item $ g_{\mathrm{base}} $ is the maximum initial gradient magnitude, used to normalize the current gradient.
+    \item $\kappa$ sets the gradient scale for suppression.
+    \item At $|\partial u_\theta/\partial x|=\kappa g_{\mathrm{base}}$,
+      the noise amplitude factor is $1/\sqrt2$ and variance is halved.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Local attenuation changes the point motion}
+  \centering
+  \animategraphics[autoplay,loop,poster=first,
+    width=\linewidth,height=0.74\textheight,keepaspectratio]
+    {6}{figures/adaptive_diffusion_motion_frames}{}{}
+\end{frame}
+
+% The first planned seed illustrates the response, not a selected best outcome.
 \begin{frame}{Controller response in one successful run}
   \centering
   \includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{attenuation_seed_4000.png}
@@ -289,30 +302,76 @@
     the corresponding interior points.}
 \end{frame}
 
-% 13--16. The shared four-regime exports omit pi/100 throughout this deck.
-\begin{frame}{Final accuracy and seed variability}
-  \centering
-  \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{final_errors.png}
-  \par\smallskip
-  \raggedright
-  {\footnotesize Mean and median rankings differ at $\nu=0.01/\pi$.
-    At $\nu=0.001$, errors remain large for every method under the shared
-    configured training budget.}
+\section{Evaluation}
+
+% Keep procedure and selected settings together instead of scattering metadata.
+\begin{frame}{Training and evaluation procedure}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \textbf{Matched training and scoring}
+      \begin{itemize}
+        \item DeepXDE\textsuperscript{\cite{deepxde}} / PyTorch; float64.
+        \item 2,500 PDE; 80 boundary; 160 initial points.
+        \item Five Adam / L-BFGS phases; points move during Adam only.
+        \item Solution grid: $1024\times199$.
+        \item Independent residual grid: $1024\times200$.
+        \item Evaluation over ten paired seeds per regime.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \textbf{Hyperparameter selection}
+      \begin{itemize}
+        \item $\sigma_0$ kept from the base noise amplitude selected in the
+          previous experiments.
+        \item $\alpha$ selected by mean final solution error over multiple seeds.
+      \end{itemize}
+      \medskip
+      \textbf{Frozen controller settings}
+      \par\smallskip
+      {\renewcommand{\arraystretch}{1.15}
+        \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+          \toprule
+          $\nu$ & $\sigma_0$ & $\alpha$ \\
+          \midrule
+          $0.1$ & $10^{-5}$ & $\infty$ \\
+          $0.01$ & $10^{-3}$ & $20$ \\
+          $0.01/\pi$ & $10^{-4}$ & $0.5$ \\
+          $0.001$ & $10^{-6}$ & $20$ \\
+          \bottomrule
+        \end{tabular*}}
+      \par\smallskip
+      {\footnotesize $\alpha=\infty$: constant diffusion.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
-\begin{frame}{Paired benefits relative to both baselines}
+
+
+% The shared four-regime exports omit pi/100 throughout this deck.
+\begin{frame}{Final accuracy and seed variability}
   \centering
-  \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{baseline_ratios.png}
-  \par\smallskip
-  \raggedright
-  {\footnotesize At $\nu=0.01/\pi$, adaptive diffusion lowers solution error
-    in 10/10 pairs against Hammersley and 9/10 against random resampling.
-    This advantage is not consistent across the other regimes.}
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{final_errors.png}
+  % \par\smallskip
+  % \raggedright
+  % {\footnotesize Mean and median rankings differ at $\nu=0.01/\pi$.
+  %   At $\nu=0.001$, errors remain large for every method under the shared
+  %   configured training budget.}
 \end{frame}
+
+% \begin{frame}{Paired benefits relative to both baselines}
+%   \centering
+%   \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{baseline_ratios.png}
+%   \par\smallskip
+%   \raggedright
+%   {\footnotesize At $\nu=0.01/\pi$, adaptive diffusion lowers solution error
+%     in 10/10 pairs against Hammersley and 9/10 against random resampling.
+%     This advantage is not consistent across the other regimes.}
+% \end{frame}
 
 \begin{frame}{Does local attenuation improve on constant diffusion?}
   \centering
-  \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{diffusion_ratios.png}
+  \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{diffusion_ratios.png}
   \par\smallskip
   \raggedright
   {\footnotesize At $\nu=0.01/\pi$, adaptive diffusion has lower mean solution
@@ -322,14 +381,11 @@
 
 \begin{frame}{Final-model errors over physical time}
   \centering
-  \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{solution_error_over_time.png}
-  \par\smallskip
-  \raggedright
-  {\footnotesize These are evaluations of final models over the PDE time
-    coordinate. Dotted lines mark peak reference-gradient time, not front onset.}
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{solution_error_over_time.png}
+
 \end{frame}
 
-% 17. Means and medians receive separate emphasis; do not bold a whole method row.
+% Means and medians receive separate emphasis; do not bold a whole method row.
 \begin{frame}{A closer look at $\nu=0.01/\pi$}
   \begin{columns}[c,onlytextwidth]
     \begin{column}{0.48\textwidth}
@@ -356,34 +412,26 @@
           0.06735 & \textbf{0.004860} \\
         \bottomrule
       \end{tabular}
-      \par\medskip
-      \raggedright
-      {\scriptsize Bold marks the minimum within each column.
-        Lower means coexist with a slightly higher median than PACMANN.
-        Residual values are unnormalized RMS.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \section{Discussion}
 
-% 18. Preserve the conservative interpretation agreed after evaluating the runs.
+% Preserve the conservative interpretation agreed after evaluating the runs.
 \begin{frame}{Conclusions, limitations, and possible adjustments}
   \begin{itemize}
     \item \textbf{Conclusions.} Point adaptation is favorable in a particular
       steep-front regime. Adaptive diffusion does not consistently improve
       median accuracy over PACMANN or constant diffusion.
     \item \textbf{Limitations.} A favorable mean in one ten-seed batch does
-      not establish fewer rare bad outcomes; chance remains plausible.
-      Refinement followed earlier inspection of these evaluation seeds,
-      and attenuation also reduces total noise.
-    \item \textbf{Possible adjustments.} Joint $\sigma_0$--$\alpha$ tuning
-      and a sensor warm-up are untested possibilities. Their likely value
-      remains uncertain.
+      not establish fewer rare bad outcomes; chance remains plausible.  
+    \item \textbf{Possible adjustments.} Finer adjustment of $\alpha$ could yield better results; joint $\sigma_0$--$\alpha$ tuning
+      and a sensor warm-up are untested possibilities.
   \end{itemize}
 \end{frame}
 
-% 19. Keep references complete, with superscript citations at first appearance.
+% Keep references complete, with superscript citations at first appearance.
 \begin{frame}{References}
   \footnotesize
   \setbeamertemplate{bibliography item}[text]
@@ -396,7 +444,7 @@
     \bibitem{pacmann}
       C. Visser, A. Heinlein, and B. Giovanardi.
       \newblock PACMANN: Point adaptive collocation method for artificial neural networks.
-      \newblock 2025.
+      \newblock 2026.
     \bibitem{perona}
       P. Perona and J. Malik.
       \newblock Scale-Space and Edge Detection Using Anisotropic Diffusion.
@@ -408,7 +456,7 @@
   \end{thebibliography}
 \end{frame}
 
-% 20. Reuse the official logo asset and the preceding deck's opacity and size.
+% Reuse the official logo asset and the preceding deck's opacity and size.
 % Provenance: https://www.poli.usp.br/comunicacao/material-institucional/identidadevisualpoliusp/
 {
 \usebackgroundtemplate{%
