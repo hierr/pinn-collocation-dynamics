@@ -542,7 +542,7 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
     for row, (metric, _) in enumerate(METRICS):
         for column, baseline in enumerate(METHODS[3:5]):
             ax = axes[row, column]
-            variants = [4, 5] if column == 0 else [5]
+            variants = [4, 5] if column == 0 else [3, 5]
             for variant_index, index in enumerate(variants):
                 method = METHODS[index]
                 offset = (variant_index - (len(variants) - 1) / 2) * 0.24
@@ -552,7 +552,7 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
                             ax.text(
                                 position_index,
                                 0.04,
-                                "Not run",
+                                "Adaptive:\nnot run",
                                 transform=ax.get_xaxis_transform(),
                                 ha="center",
                                 fontsize=8,
@@ -606,10 +606,10 @@ def plot_comparisons(errors, temporal, sigmas, case_indices, destination):
         color="0.35",
     )
     fig.legend(
-        handles=method_handles[4:],
+        handles=method_handles[3:],
         loc="lower center",
         bbox_to_anchor=(0.5, 0.035),
-        ncol=2,
+        ncol=3,
         frameon=False,
     )
     fig.text(0.5, 0.014, ENDPOINT_NOTE, ha="center", fontsize=8, color="0.35")

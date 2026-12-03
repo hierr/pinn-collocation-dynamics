@@ -120,12 +120,21 @@ def test_selected_figures_preserve_case_values_and_pairing(
         assert not any(
             line.get_color() == comparison.COLORS[-1] for line in temporal_axis.lines
         )
-    adaptive_ratio = (
-        figures["diffusion_ratios.png"]
-        .axes[1]
-        .collections[2 if partial else 4]
-        .get_offsets()
+    right_axis = figures["diffusion_ratios.png"].axes[1]
+    np.testing.assert_allclose(
+        right_axis.collections[6].get_offsets()[:, 1],
+        errors[4, "pacmann_adam", "solution_l2_percent"]
+        / errors[4, "pacmann_diffusion", "solution_l2_percent"],
     )
+    np.testing.assert_allclose(
+        figures["diffusion_ratios.png"].axes[3].collections[6].get_offsets()[:, 1],
+        errors[4, "pacmann_adam", "residual_rms"]
+        / errors[4, "pacmann_diffusion", "residual_rms"],
+    )
+    assert [
+        text.get_text() for text in figures["diffusion_ratios.png"].legends[0].texts
+    ] == [label.replace("\n", " ") for label in comparison.LABELS[3:]]
+    adaptive_ratio = right_axis.collections[10 if partial else 12].get_offsets()
     np.testing.assert_allclose(
         adaptive_ratio[:, 1],
         errors[3, comparison.ADAPTIVE, "solution_l2_percent"]

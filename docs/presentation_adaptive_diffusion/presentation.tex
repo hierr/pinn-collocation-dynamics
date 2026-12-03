@@ -297,7 +297,7 @@
   \par\smallskip
   \raggedright
   {\footnotesize\textbf{Illustrative run.} First planned seed 4000,
-    $\nu=0.01/\pi$, $\alpha=0.5$; final solution $L^2=0.0575\%$ after L-BFGS.
+    $\nu=0.01/\pi$, $\kappa=0.5$; final solution $L^2=0.0575\%$ after L-BFGS.
     Fields reconstruct attenuation at saved Adam endpoints; black dots are
     the corresponding interior points.}
 \end{frame}
@@ -324,7 +324,7 @@
       \begin{itemize}
         \item $\sigma_0$ kept from the base noise amplitude selected in the
           previous experiments.
-        \item $\alpha$ selected by mean final solution error over multiple seeds.
+        \item $\kappa$ selected by mean final solution error over multiple seeds.
       \end{itemize}
       \medskip
       \textbf{Frozen controller settings}
@@ -332,7 +332,7 @@
       {\renewcommand{\arraystretch}{1.15}
         \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
           \toprule
-          $\nu$ & $\sigma_0$ & $\alpha$ \\
+          $\nu$ & $\sigma_0$ & $\kappa$ \\
           \midrule
           $0.1$ & $10^{-5}$ & $\infty$ \\
           $0.01$ & $10^{-3}$ & $20$ \\
@@ -341,7 +341,7 @@
           \bottomrule
         \end{tabular*}}
       \par\smallskip
-      {\footnotesize $\alpha=\infty$: constant diffusion.}
+      {\footnotesize $\kappa=\infty$: constant diffusion.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -426,7 +426,7 @@
       median accuracy over PACMANN or constant diffusion.
     \item \textbf{Limitations.} A favorable mean in one ten-seed batch does
       not establish fewer rare bad outcomes; chance remains plausible.  
-    \item \textbf{Possible adjustments.} Finer adjustment of $\alpha$ could yield better results; joint $\sigma_0$--$\alpha$ tuning
+    \item \textbf{Possible adjustments.} Finer adjustment of $\kappa$ could yield better results; joint $\sigma_0$--$\kappa$ tuning
       and a sensor warm-up are untested possibilities.
   \end{itemize}
 \end{frame}
