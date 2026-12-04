@@ -1,5 +1,13 @@
 # Burgers ν = 0.1: frozen ten-seed evaluation
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 **Complete evaluation: all five methods and all 50 planned runs.** The
 comparison uses paired seeds 4000–4009 and frozen diffusion **σ = 1e-5**.
 This positive sigma was selected on separate development seeds 3000–3002 in
@@ -57,8 +65,8 @@ compilation and optimizer work and excludes final evaluation. It reflects
 ten-way GPU concurrency and is not comparable to three-way tuning timings.
 Artifacts are retained at
 `output/burgers/burgers_nu_0p1_10seed/<method>/seed_<seed>/`. Consolidated
-comparisons are in [results](../../../docs/results.md#frozen-evaluation-at-nu-01);
-see the [study context](../../../docs/research_context.md) and
+comparisons are in [results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-evaluation-at-nu-01);
+see the [study context](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md) and
 [artifact dictionary](../../../docs/output_format.md).
 
 ## Per-seed outcomes
@@ -167,7 +175,7 @@ resampling; 16,737.6 ± 660.3 and 24,161.7 ± 2,714.4 for RAD; 16,557.8 ±
 recorded in each `training.json`; they differ across methods despite shared
 configured stages.
 
-The [study-level comparison](../../../docs/results.md#frozen-evaluation-at-nu-01)
+The [study-level comparison](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-evaluation-at-nu-01)
 reports the paired contrasts. On these held-out seeds, diffusion had lower mean
 solution L2 and residual RMS than PACMANN without diffusion, with improvement
 in seven of ten pairs on both metrics. This does not establish a general
@@ -176,7 +184,7 @@ reference accuracy limitation remains material.
 
 ## Adaptive diffusion endpoint reuse
 
-The [adaptive diffusion selection](../../../docs/research_context.md#planned-adaptive-diffusion-follow-up)
+The [adaptive diffusion selection](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#planned-adaptive-diffusion-follow-up)
 returned constant diffusion at this viscosity, the infinite-alpha endpoint.
 Reuse the ten existing [constant-diffusion outcomes](pacmann_diffusion/), seeds
 4000–4009, explicitly in that comparison. No distinct adaptive training or copied

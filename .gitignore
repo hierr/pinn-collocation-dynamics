@@ -29,3 +29,9 @@ htmlcov/
 
 # Reproducible tables accompanying the retained cross-regime figures
 /output/burgers/regime_comparison/
+
+# Disposable review demonstrations and local presentation build files
+/output/burgers/peer_review_2_demo*/
+/docs/presentation*/build/
+/docs/presentation*/*.synctex
+/docs/presentation*/*.synctex.gz

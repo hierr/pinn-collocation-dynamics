@@ -1,5 +1,13 @@
 # Burgers ν = 0.001: frozen ten-seed evaluation
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 Completed evaluation: **all 50 planned runs**, comprising five methods on paired
 seeds 4000–4009, with finite outcomes and no reported execution failures.
 Diffusion used frozen **sigma = 1e-6**,
@@ -25,7 +33,7 @@ is a comparison baseline only, even when it has lower error. At the selected
 value, development means were 44.16674% solution relative L2 and 2.949592
 residual RMS, versus 41.75898% and 2.931608 for sigma zero. Errors were large
 and highly variable; these results do not establish a diffusion benefit.
-See the [accepted selection](../../../docs/results.md#diffusion-selection-at-nu-0001).
+See the [accepted selection](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#diffusion-selection-at-nu-0001).
 
 ## Reference and evaluation
 
@@ -96,7 +104,7 @@ methods for each seed, constraints remain fixed, and physics points remain
 unchanged during L-BFGS. Fixed Hammersley points remain unchanged throughout.
 
 Study-level comparisons belong in [results](../../../docs/results.md);
-see the [study context](../../../docs/research_context.md) and
+see the [study context](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md) and
 [artifact dictionary](../../../docs/output_format.md).
 
 ## Adaptive diffusion extension
@@ -217,7 +225,7 @@ errors. All 50 solution relative L2 errors are large, ranging from 10.48282%
 to 93.02576%. At the selected sigma, diffusion raises PACMANN's mean solution
 error by 11.555165 percentage points and residual RMS by 1.340766; it improves
 four of ten paired solution errors and two of ten residual errors. The
-[study-level comparison](../../../docs/results.md#frozen-evaluation-at-nu-0001)
+[study-level comparison](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-evaluation-at-nu-0001)
 retains these unfavorable outcomes, variability, and the seven paired contrasts.
 Reference limitations and unmeasured feature-region errors limit broader
 sharpness conclusions.
@@ -268,5 +276,5 @@ retain RMS units. Counts are improved / tied / worse.
 | PACMANN | +11.52258 ± 32.15755 | 3 / 0 / 7 | +2.388253 ± 2.545314 | 3 / 0 / 7 |
 | Constant diffusion | -0.03258317 ± 25.22971 | 6 / 0 / 4 | +1.047487 ± 4.203032 | 3 / 0 / 7 |
 
-The [study-level synthesis](../../../docs/results.md#refined-adaptive-diffusion-evaluation)
+The [study-level synthesis](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#refined-adaptive-diffusion-evaluation)
 compares regimes and records the limitations of this exploratory follow-up.

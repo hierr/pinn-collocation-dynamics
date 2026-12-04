@@ -1,5 +1,13 @@
 # Burgers ν = π/100: frozen ten-seed evaluation
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 **Complete original evaluation: five methods and all 50 planned runs.** The
 comparison uses paired seeds 4000–4009 and frozen **σ =
 1e-4**, selected on separate development seeds 3000–3002. The [tuning
@@ -7,7 +15,7 @@ checkpoint](https://github.com/hierr/pinn-collocation-dynamics/commit/e089cb9d02
 contains all 15 initial-grid runs and selected the lowest-mean positive
 candidate; its winner was interior, so no expansion was needed. Sigma zero was
 a comparison baseline only, although it had lower mean solution error than all
-positive candidates. See the [selection results](../../../docs/results.md#diffusion-selection-at-pi100)
+positive candidates. See the [selection results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#diffusion-selection-at-pi100)
 and the [canonical tuning README](https://github.com/hierr/pinn-collocation-dynamics/blob/e089cb9d02def773fa16b9811e2f2f6ee5c59a7c/output/burgers/nu_0p031415927/sigma_0/README.md).
 The tuning runs used source revision
 [`cb6c6e8`](https://github.com/hierr/pinn-collocation-dynamics/commit/cb6c6e85642b82a70ce9e64013b74cd5633788ff).
@@ -71,7 +79,7 @@ comparable to three-way tuning timings.
 Runs are retained under
 `output/burgers/burgers_nu_0p031415927_10seed/<method>/seed_<seed>/`.
 Consolidated comparisons are in [results](../../../docs/results.md);
-see the [study context](../../../docs/research_context.md) and
+see the [study context](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md) and
 [artifact dictionary](../../../docs/output_format.md). Per-seed outcomes and
 aggregates follow below.
 
@@ -80,7 +88,7 @@ aggregates follow below.
 **Ten of forty new runs completed:** 0.01/π is complete; the other batches
 remain prepared. Add ten adaptive diffusion runs at each of π/100,
 0.01, 0.01/π, and 0.001, using the existing seeds 4000–4009 and campaign roots.
-The [study context](../../../docs/research_context.md#planned-adaptive-diffusion-follow-up)
+The [study context](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#planned-adaptive-diffusion-follow-up)
 records the frozen sigma/alpha settings and limitations. Numerical implementation
 is transferred from development source `4b64662`, with selections recorded in
 `hyperparameter-tuning` checkpoint `42bce04`. The new identifier is
@@ -93,7 +101,7 @@ five methods without altering their original configurations or outcomes. At
 explicitly as the infinite-alpha endpoint, without a duplicate adaptive directory.
 The initial setup defined 40 new runs and ten reused endpoint outcomes. Only the
 ten `nu = 0.01/pi`, alpha 1 runs have executed. The
-[bounded alpha refinement](../../../docs/research_context.md#bounded-alpha-refinement)
+[bounded alpha refinement](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#bounded-alpha-refinement)
 supersedes the remaining prepared batches and excludes `pi/100` from the next
 adaptive evaluation round. This section retains the initial execution design.
 
@@ -251,6 +259,6 @@ Fixed Hammersley has the lowest mean solution error and residual RMS.
 Diffusion lowers PACMANN's mean solution error, improving seven of ten paired
 seeds, but raises its mean residual RMS, improving five of ten. These outcomes
 do not establish a consistent diffusion benefit or isolate a sharpness effect.
-See the [study-level comparison](../../../docs/results.md#frozen-evaluation-at-pi100)
+See the [study-level comparison](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-evaluation-at-pi100)
 for consolidated outcomes and paired contrasts. The reference-accuracy
 limitation remains material.

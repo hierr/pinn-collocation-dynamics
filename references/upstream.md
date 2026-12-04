@@ -131,4 +131,4 @@ Final-checkpoint evaluation uses a uniform grid with spatially interpolated
 generated references and an independent residual grid. Errors are not selected
 from training-history minima. These are controlled-study choices, not a claim
 of published-result reproduction. See the
-[accepted study controls](../docs/research_context.md#accepted-controls-and-evaluation-policy).
+[accepted study controls](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#accepted-controls-and-evaluation-policy).

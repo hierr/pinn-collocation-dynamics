@@ -1,4 +1,23 @@
-# Output file dictionary
+# Artifact dictionary
+
+## Retained evidence
+
+This second review preserves original final records for all **290 evaluations**:
+250 original runs, ten initial adaptive outcomes, and 30 refined adaptive runs.
+Each seed keeps `config.yaml`, `metadata.json`, `status.json`, and `metrics.json`.
+Current comparison figures use 280 distinct trained models; the nu = 0.1
+constant endpoint is reused explicitly.
+
+Two complete seed-4000 examples at nu = 0.01/pi also retain models, points,
+predictions, training records, histories, and diagnostics:
+
+- [Ordinary PACMANN](../output/burgers/burgers_nu_0p0031830989_10seed/pacmann_adam/seed_4000/).
+- [Refined adaptive diffusion](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/pacmann_adaptive_diffusion/seed_4000/).
+
+Other complete artifacts and full execution code remain at the
+[fixed research checkpoint](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb).
+The dictionary below describes the full artifact layout; compact records contain
+only the four files above. See the [guide](peer_review.md) and [results](results.md).
 
 This document describes the current Burgers runner's saved artifacts. Scientific
 settings belong in archived configurations, and numerical outcomes in run
@@ -35,7 +54,7 @@ log paths. Analysis reading a pinned Git snapshot uses the paths at that revisio
 
 Each scientific campaign has a concise, objective `README.md` with its execution
 instructions and reasoning not captured by configurations or artifacts. Link to
-settings, the relevant [study phase](research_context.md), the comparison in
+settings, the relevant [study phase](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md), the comparison in
 [`results.md`](results.md), and this dictionary. Keep a shared design in one
 README and link from related output directories; do not repeat settings or
 create per-seed narratives. Campaign result tables summarize each seed's final

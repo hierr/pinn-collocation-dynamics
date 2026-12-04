@@ -1,10 +1,18 @@
 # Burgers adaptive diffusion: refined ten-seed evaluation
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 **Completed: all ten runs in this campaign and all 30 refined evaluation runs.**
 This scientific evaluation freezes the
 alpha selections from `hyperparameter-tuning` checkpoint `137a091`. The
-[study design](../../../docs/research_context.md#bounded-alpha-refinement) and
-[development results](../../../docs/results.md#bounded-alpha-refinement) give
+[study design](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#bounded-alpha-refinement) and
+[development results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#bounded-alpha-refinement) give
 the rationale and selection evidence. No sampler mathematics, base sigma,
 training budget, point budget, or scoring grid changes in this extension.
 
@@ -96,5 +104,5 @@ retain RMS units. Counts are improved / tied / worse.
 | Constant diffusion | -12.63881 ± 23.53362 | 5 / 0 / 5 | -0.7745299 ± 1.557827 | 7 / 0 / 3 |
 | Initial adaptive α = 1 | -19.12041 ± 32.76811 | 7 / 0 / 3 | -1.302906 ± 2.172307 | 7 / 0 / 3 |
 
-The [study-level synthesis](../../../docs/results.md#refined-adaptive-diffusion-evaluation)
+The [study-level synthesis](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#refined-adaptive-diffusion-evaluation)
 compares regimes and records the limitations of this exploratory follow-up.

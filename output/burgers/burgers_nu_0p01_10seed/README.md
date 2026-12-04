@@ -1,5 +1,13 @@
 # Burgers ν = 0.01: frozen ten-seed evaluation
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 **Completed evaluation: all five methods and all 50 planned runs.** Fixed
 Hammersley, random resampling, RAD, PACMANN-Adam, and PACMANN with diffusion
 each have ten seeds and complete evaluation artifacts. The
@@ -17,7 +25,7 @@ with diffusion at **ν = 0.01**, using
 `data/burgers_dataset/burgers_nu_0p01_N1024.npz`. Diffusion uses **sigma = 1e-3**,
 selected on development seeds 3000–3002 in `hyperparameter-tuning` commit
 `2baa9dd`. The positive search winner was interior, so no expansion was needed.
-See the [development result](../../../docs/results.md#diffusion-development-selection-at-nu-001).
+See the [development result](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#diffusion-development-selection-at-nu-001).
 
 Use evaluation seeds 4000–4009 for every method, excluding the tuning seeds.
 These seed identifiers also occur in the earlier viscosity campaign; retain
@@ -74,8 +82,8 @@ keep scientific settings fixed.
 
 Outputs are under `<method>/seed_<seed>/` alongside this README. Per-seed and
 aggregate results for all five methods follow; consolidated comparisons are in
-[results](../../../docs/results.md#frozen-evaluation-at-nu-001). See
-[study context](../../../docs/research_context.md#reference-validation-and-current-evidence)
+[results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-evaluation-at-nu-001). See
+[study context](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#reference-validation-and-current-evidence)
 and the [artifact dictionary](../../../docs/output_format.md).
 
 ## Adaptive diffusion extension
@@ -273,5 +281,5 @@ retain RMS units. Counts are improved / tied / worse.
 | PACMANN | -0.005302883 ± 0.01860706 | 7 / 0 / 3 | -0.0002061937 ± 0.0005553229 | 8 / 0 / 2 |
 | Constant diffusion | +0.001409466 ± 0.008492285 | 5 / 0 / 5 | +2.404827e-05 ± 0.0003310673 | 5 / 0 / 5 |
 
-The [study-level synthesis](../../../docs/results.md#refined-adaptive-diffusion-evaluation)
+The [study-level synthesis](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#refined-adaptive-diffusion-evaluation)
 compares regimes and records the limitations of this exploratory follow-up.

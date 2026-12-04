@@ -1,7 +1,15 @@
 # Burgers: frozen-setting ten-seed comparison
 
+**Compact second submission.** All original final configurations, provenance,
+status files, and metrics are retained. Complete artifacts are kept only for the
+two [saved examples](../../../docs/peer_review.md#inspecting-the-saved-examples).
+Full campaign commands below apply to the
+[research snapshot](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb);
+use the [review README](../../../README.md#setup-and-execution) for the compact
+demonstration. Per-seed tables and execution conditions remain as recorded.
+
 **Frozen protocol; all five method batches are complete (50/50 runs).** See the
-[consolidated results](../../../docs/results.md#frozen-n1024-ten-seed-evaluation).
+[consolidated results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-n1024-ten-seed-evaluation).
 The [configuration](../../../config/burgers_nu_0p0031830989_10seed.yaml) contains
 the full five-method study. Run metadata records source revision `9c3f022` for
 PACMANN and `e02098d` for the other four methods. Numerical training and
@@ -35,7 +43,7 @@ changes mean lower error; exact ties count separately. Express solution L2 as
 percent and its paired changes as percentage points; residual changes remain in
 residual units. Do not retune, select history minima, or replace unfavorable
 seeds. Also report the supplementary trimmed means defined in the
-[results](../../../docs/results.md#consolidated-evaluation-results), while retaining
+[results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#consolidated-evaluation-results), while retaining
 all seeds in the primary summaries and paired comparisons.
 Report a worker failure after all started workers finish; retain every
 run's artifacts and review failures before launching another method. Follow the
@@ -78,7 +86,7 @@ before comparison. Saved weights support evaluation, not exact training resume.
 
 Post hoc inspection selected seeds 4000, 4002, 4004, and 4006 across all five
 methods, evaluating their ten saved optimizer-stage checkpoints (200 evaluations).
-The [checkpoint metrics](diagnostics/stage_metrics.csv) use the archived solution
+The [checkpoint metrics](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/output/burgers/burgers_nu_0p0031830989_10seed/diagnostics/stage_metrics.csv) use the archived solution
 evaluation coordinates and reference, the configured independent residual grid,
 and each checkpoint's saved PDE points. Solution relative L2 is stored as a
 fraction. These selected examples describe failure trajectories; they do not
@@ -104,7 +112,7 @@ Use the [shared extension protocol](../burgers_nu_0p031415927_10seed/README.md#a
 for provenance, execution instructions, reporting, and GPU timing limitations.
 Results are retained in `pacmann_adaptive_diffusion/seed_<seed>/` within this
 campaign. The original five-method results and archived run configurations remain
-unchanged. The [comparison figures](../../../docs/results.md#comparison-across-five-burgers-regimes)
+unchanged. The [comparison figures](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#comparison-across-five-burgers-regimes)
 include the new outcomes. This batch used an RTX 5090 with overlapping training
 work on the same GPU; its times do not isolate algorithm overhead or support
 direct speed comparisons against the earlier RTX 5070 batches.
@@ -129,8 +137,8 @@ expressed as percent; the other error metrics are unnormalized. Training time is
 in seconds under the concurrency conditions above. Consolidated rows report
 mean ± sample SD. Supplementary trimmed means remove one lowest and one highest
 value independently for solution L2 and residual RMS; see the
-[definition and limitations](../../../docs/results.md#consolidated-evaluation-results).
-Cross-method comparisons remain in [results](../../../docs/results.md#frozen-n1024-ten-seed-evaluation).
+[definition and limitations](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#consolidated-evaluation-results).
+Cross-method comparisons remain in [results](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#frozen-n1024-ten-seed-evaluation).
 
 ### [Fixed Hammersley](fixed_hammersley/)
 
@@ -250,8 +258,8 @@ scores were checked by restoring weights on CPU. Large-error outcomes are
 retained; mean and median solution errors do not support an overall improvement
 over either PACMANN control at this setting.
 
-[Study controls](../../../docs/research_context.md#accepted-controls-and-evaluation-policy)
-· [Development selection](../../../docs/results.md#n1024-diffusion-development-selection)
+[Study controls](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/research_context.md#accepted-controls-and-evaluation-policy)
+· [Development selection](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb400a6d78e3c7f232e9b417e1cd96ca03/docs/results.md#n1024-diffusion-development-selection)
 · [Artifact dictionary](../../../docs/output_format.md)
 · [Environment](../../../README.md#setup-and-execution)
 · [Optimizer semantics](../../../references/upstream.md#controlled-study-choices)
