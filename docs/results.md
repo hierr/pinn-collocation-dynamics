@@ -1,32 +1,71 @@
 # Results for peer review 2
 
-The first submission proposed adding constant Gaussian point diffusion to
-original PACMANN, which has no Gaussian point noise, and compared that extension
-with the existing methods. The second submission evaluates gradient-dependent
-attenuation of the noise we added.
+We study whether adapting collocation points helps PINNs resolve steep solution
+gradients, and whether adding diffusion improves PACMANN. The first comparison
+evaluated fixed Hammersley, random resampling, RAD, original PACMANN, and our
+constant-diffusion modification at five Burgers viscosities: 0.1, pi/100, 0.01,
+0.01/pi, and 0.001. Original PACMANN has no Gaussian point noise; that noise is
+our addition.
 
-This compact submission retains **290 final evaluation records**: the original
-250, ten initial adaptive-diffusion outcomes, and 30 refined adaptive outcomes.
-The [review guide](peer_review.md#study-design) explains pairing, tuning,
-reference checks, and limitations. Every planned evaluation seed remains,
-including unfavorable results.
+We then evaluated **adaptive diffusion**, which reduces the added noise where
+the network predicts steep spatial gradients. Each method uses ten evaluation
+seeds, 4000–4009, with matched initial network weights and training points within
+each viscosity. Network architecture, point budgets, and training schedules are
+also matched. Every planned outcome is included, including very inaccurate runs.
 
-The current figures summarize **280 distinct trained models**, using the refined
-adaptive setting at nu = 0.01/pi. The initial alpha-1 batch is reported separately.
-The adaptive endpoint at nu = 0.1 reuses constant-diffusion outcomes; pi/100 has
-no adaptive batch. Reused values are not independent replications.
-Figures and numerical records come from
-[research checkpoint 6a6a4fbb](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb),
-which retains the complete artifacts and reproducible analysis code.
+The main comparisons below use the adaptive settings selected after an expanded
+hyperparameter search. An earlier ten-seed adaptive test did not improve on
+constant diffusion; its results and the resulting revision of parameter selection
+are explained [separately](#initial-adaptive-evaluation). The
+[review guide](peer_review.md#study-design) describes the complete study design.
+
+## Compared settings and evaluation
+
+The base amplitude `sigma0` sets the amount of Gaussian point noise. The
+adaptive parameter `alpha` controls its attenuation by the predicted spatial
+gradient, normalized by the initial condition's maximum gradient. Smaller alpha
+suppresses noise more strongly at a given predicted gradient.
+
+Base amplitudes were selected separately for each viscosity and then held fixed
+while selecting alpha. Selection used mean final solution L2 on separate tuning
+seeds. Residual error was evaluated using the same selected settings, without
+retuning for that metric.
+
+| Viscosity | Base sigma0 | Adaptive alpha used in the current comparison |
+| --- | ---: | ---: |
+| 0.01 | 1e-3 | 20 |
+| 0.01/pi | 1e-4 | 0.5 |
+| 0.001 | 1e-6 | 20 |
+
+At nu = 0.1, the earlier parameter search favored constant diffusion, which is
+the adaptive rule's limit without attenuation. Its existing ten results are
+therefore shown again under the adaptive label; they are the same models, not
+additional replications. At pi/100, only the original five methods were evaluated.
+
+All scores use the final model after the complete Adam/L-BFGS schedule:
+
+- **Solution error:** relative L2 against a numerical reference on a common grid
+  of 1,024 uniform spatial points and 199 reference times, reported in percent.
+  Reference values are interpolated in space onto that grid and are used only
+  for evaluation.
+- **PDE error:** unnormalized residual RMS on a fixed 1,024-by-200 midpoint grid,
+  shared across methods and separate from their training collocation points.
+
+The tables report arithmetic means, sample standard deviations (SD), and medians
+over all ten evaluation seeds. Means are the primary summaries; medians help
+interpret cases where a few very large errors dominate the mean. Supplementary
+trimmed means in campaign tables do not replace these summaries or remove seeds
+from paired comparisons. The results are descriptive, without a claim of
+statistical significance.
 
 ## Final-model accuracy
 
-![All planned final outcomes](figures/burgers_regime_comparison/final_errors.png)
+Each dot in the figure represents one evaluation seed; black diamonds show
+means and horizontal black bars show medians. G denotes the largest sampled
+absolute spatial gradient in the reference solution. It characterizes the
+solution regime, rather than a gradient estimated by one of the trained models.
 
-Full-seed arithmetic means are primary. SD is the sample standard deviation;
-medians describe typical outcomes. Supplementary trimmed means in campaign
-tables do not replace means or remove seeds from paired comparisons. These
-are descriptive results, without a claim of statistical significance.
+![All planned final outcomes](figures/burgers_regime_comparison/final_errors.png)
 
 | Viscosity | Method | Solution L2 (%), mean ± SD | Median L2 (%) | Residual RMS, mean ± SD | Median RMS |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -61,13 +100,17 @@ are descriptive results, without a claim of statistical significance.
 | 0.001 | PACMANN + adaptive diffusion | 60.6574 ± 21.1072 | 61.5336 | 5.90893 ± 3.11186 | 5.66192 |
 
 Solution L2 is percent; residual RMS is unnormalized. The repeated adaptive
-endpoint row at nu = 0.1 is the same ten constant-diffusion records.
+row at nu = 0.1 contains the same ten constant-diffusion results.
 
-At **nu = 0.01/pi**, refined adaptive diffusion has the lowest observed means,
-with solution errors ranging from 0.04106% to 0.23203%. It does not improve the
-median over ordinary PACMANN: 0.06735% versus 0.05659%. Its favorable mean mainly
-reflects the absence of the earlier very large-error outcomes in this batch;
-ten seeds do not establish a reduction in rare-event risk.
+At **nu = 0.01/pi**, adaptive diffusion has the lowest observed means, with
+solution errors ranging from 0.04106% to 0.23203%. PACMANN and constant diffusion
+produced several very inaccurate runs, whereas this adaptive-diffusion batch
+did not. This gives adaptive diffusion a much lower observed mean error.
+However, its median is higher than PACMANN's: 0.06735% versus 0.05659%, and it
+improves solution error in only five of ten matched pairs against either
+PACMANN or constant diffusion. The favorable mean therefore does not demonstrate
+consistently better accuracy or a lower probability of very inaccurate runs in
+future evaluations.
 
 At **nu = 0.01**, adaptive diffusion improves means over ordinary PACMANN but
 constant diffusion has slightly lower means on both metrics. At **nu = 0.001**,
@@ -77,19 +120,28 @@ There is no consistent cross-regime advantage.
 
 ## Paired comparisons
 
+These comparisons examine whether an advantage occurs consistently across
+matched repetitions, rather than only in the aggregate mean. Each pair uses
+the same seed and viscosity, and therefore matching starting conditions.
+
 ![Ratios relative to Hammersley and random sampling](figures/burgers_regime_comparison/baseline_ratios.png)
+
+In this figure, each method's error is divided by the Hammersley or random
+resampling error for the same seed. A ratio below one means that the method
+has lower error than the named baseline. Black bars show the median paired
+ratio. Comparisons are made separately at each viscosity.
 
 ![Constant and adaptive diffusion effects](figures/burgers_regime_comparison/diffusion_ratios.png)
 
-Each ratio compares the same seed and viscosity. Below one favors the numerator
-method over the named baseline. In the diffusion plot, the right panels include
-ordinary PACMANN and adaptive diffusion relative to constant diffusion. Black
-bars mark medians of the paired ratios. Viscosities are not pooled as independent
-replications.
+The diffusion figure uses the same paired-ratio calculation. Its left panels
+compare diffusion variants with ordinary PACMANN; its right panels compare
+ordinary PACMANN and adaptive diffusion with constant diffusion.
 
-Differences below are adaptive minus comparator. Solution differences are
-percentage points; residual differences retain RMS units. Counts are improved /
-tied / worse. Every contrast contains all ten pairs.
+The table below reports adaptive error minus comparator error, so negative
+differences favor adaptive diffusion. Solution differences are percentage
+points; residual differences retain RMS units. The improved / tied / worse
+counts show how many individual pairs favor adaptive diffusion, tie, or favor
+the comparator. Each row uses all ten pairs.
 
 | Viscosity | Comparator | Mean solution difference ± SD | Improved / tied / worse | Mean residual difference ± SD | Improved / tied / worse |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -100,68 +152,98 @@ tied / worse. Every contrast contains all ten pairs.
 | 0.001 | PACMANN | 11.5226 ± 32.1575 | 3 / 0 / 7 | 2.38825 ± 2.54531 | 3 / 0 / 7 |
 | 0.001 | PACMANN + constant diffusion | -0.0325832 ± 25.2297 | 6 / 0 / 4 | 1.04749 ± 4.20303 | 3 / 0 / 7 |
 
-At nu = 0.01/pi, adaptive diffusion improves solution error in only five of ten
-pairs against either PACMANN or constant diffusion. Its median solution ratio
-to constant diffusion is 1.018 despite the much lower arithmetic mean error.
+At nu = 0.01/pi, the five improved and five worse solution-error pairs against
+constant diffusion explain why the much lower mean does not imply a consistent
+advantage. The median paired solution-error ratio is 1.018, slightly above one.
 Against Hammersley, both errors improve in all ten pairs; against random
 resampling, solution error improves in nine and residual error in all ten.
-These conditional comparisons do not establish general superiority.
+The observed advantage therefore depends on the comparator and metric; it does
+not establish general superiority.
 
 ## Initial adaptive evaluation
 
-The [initial alpha-1 campaign](../output/burgers/burgers_nu_0p0031830989_10seed/README.md)
-at nu = 0.01/pi is retained separately. Its mean solution L2 was **19.2108%**
-and residual RMS **1.30777**, compared with **12.7292%** and **0.77939** for
-constant diffusion. Its median solution error was 0.15876%, also higher than
-constant diffusion's 0.11632%. Five of ten solution pairs improved, but the
-means did not support an overall benefit.
+The first alpha search used three tuning seeds and selected alpha = 1 at
+nu = 0.01/pi. We then evaluated that setting on ten evaluation seeds. This
+[initial adaptive test](../output/burgers/burgers_nu_0p0031830989_10seed/README.md)
+gave mean solution L2 **19.2108%** and mean residual RMS **1.30777**, compared
+with **12.7292%** and **0.77939** for constant diffusion. Its median solution
+error was also higher: 0.15876% versus 0.11632%. Five of ten solution pairs
+improved, but the means did not support an overall benefit.
 
-After refinement on separate development seeds, alpha 0.5 gave mean solution
-L2 **0.09040%** and residual RMS **0.004860**. The initial outcomes were neither
-overwritten nor relabelled. This comparison is developmental evidence, since
-refinement followed inspection of earlier evaluation outcomes.
+We therefore expanded parameter selection to six tuning seeds per candidate,
+then ten for the two leading candidates, while keeping the controller formula
+and base noise amplitude fixed. This selected alpha = 0.5. Evaluation with the
+same ten evaluation seeds gave mean solution L2 **0.09040%** and mean residual
+RMS **0.004860**. The initial alpha-1 results remain reported separately from
+the current figures. Because refinement followed inspection of the earlier
+evaluation outcomes, this is an exploratory follow-up, not independent
+confirmation of the revised method.
 
 ## Final-model error over physical time
 
 ![Error profiles of final models over physical time](figures/burgers_regime_comparison/solution_error_over_time.png)
 
-These curves evaluate the final models over the PDE time coordinate, rather
-than showing optimizer progress. Means and medians use all ten seeds at each
-time. Dotted lines mark the time of maximum sampled reference gradient, not a
-precise front-onset time.
+At each physical time, we compute each final model's spatial relative L2 error,
+then take the mean or median across the ten seeds. These profiles show where
+in the PDE's time evolution the final models are accurate; they do not track
+optimizer iterations. Dotted lines mark the time of maximum sampled reference
+gradient, rather than a precise front-onset time.
 
-The original nu = 0.01/pi median profiles motivated local control: ordinary
-PACMANN becomes more favorable after front development, whereas diffusion may
-help earlier. Those are separately trained models. The temporal observation
-does not establish that combining their favorable behavior locally will improve
-global accuracy. Refined adaptive diffusion does not consistently lower the
-final-model median profile; the sharper nu = 0.001 case remains inaccurate.
+At nu = 0.01/pi, the median profiles of the earlier methods motivated adaptive
+diffusion: ordinary PACMANN becomes more favorable than constant diffusion
+after front development, whereas constant diffusion may help earlier. The
+proposed controller aimed to retain noise in smoother regions and suppress it
+near steep fronts. However, these curves come from separately trained models;
+their favorable portions cannot simply be combined. The adaptive model must
+be trained with the controller throughout the sampling updates.
+
+The resulting adaptive diffusion does not consistently lower the median error
+profile. At the sharper nu = 0.001 case, the final models remain inaccurate.
 
 ## Selection and interpretation limits
 
-The [guide](peer_review.md#adaptive-diffusion-development) describes six-seed
-screening and ten-seed finalist selection. Frozen settings are sigma0 = 1e-4,
-alpha = 0.5 at nu = 0.01/pi, and alpha = 20 with sigma0 = 1e-3 at nu = 0.01 and
-1e-6 at nu = 0.001. At nu = 0.1, the accepted choice remains constant diffusion.
-Development records are retained at
+The [guide](peer_review.md#adaptive-diffusion-alpha-selection)
+describes the six-seed candidate comparison and extension of the two leading
+candidates to ten tuning seeds. Complete tuning records are retained at
 [tuning checkpoint 137a091](https://github.com/hierr/pinn-collocation-dynamics/tree/137a091).
 
-Selection used mean solution L2; residuals were evaluated with that same setting.
-The already inspected evaluation seeds make this an exploratory follow-up rather
-than untouched confirmation. One PDE family, asymmetric per-viscosity tuning,
-variable reference checks, and coupled changes in solution properties limit
-generalization. Attenuation also reduces total noise, so the comparisons do not
-isolate spatial localization as the cause of a benefit. Further joint tuning or
-controller changes are untested possibilities.
+Although hyperparameters were selected with separate tuning seeds, we revised
+that selection after examining earlier evaluation results and then evaluated
+again with the same evaluation seeds. These results are therefore an
+exploratory follow-up rather than an independent confirmation.
 
-The original campaigns used an RTX 5070, while refined adaptive campaigns used
-RTX 5090 GPUs with different concurrency and contention. Retain recorded training
-seconds for provenance, but do not interpret their differences as isolated
-sampler overhead. A matched RTX 5070 timing check remains pending.
+Our noise parameters were tuned separately for each viscosity, while the other
+sampling methods retained upstream settings. The comparison therefore includes
+unequal tuning effort. It concerns one PDE family, and changing viscosity also
+changes solution amplitude and temporal evolution; differences cannot be
+attributed to maximum gradient alone.
+
+Reference checks also differ across viscosities. The generated solution was
+compared with the available upstream reference at nu = 0.01/pi and between
+spatial resolutions at nu = 0.001. The other viscosities lack an independent
+accuracy comparison. These checks do not establish absolute reference accuracy
+in every regime.
+
+Finally, attenuation reduces the total amount of noise as well as changing
+where it is applied. The comparisons do not isolate spatial localization as
+the cause of a benefit. Joint tuning of sigma0 and alpha, or changes to the
+controller, remain untested possibilities.
+
+The five-method campaigns used an RTX 5070, while the adaptive campaigns used
+RTX 5090 GPUs with different numbers of simultaneous runs and different sharing
+conditions. Their recorded training times therefore cannot establish the
+relative computational cost of the samplers. A matched RTX 5070 timing
+comparison has not been performed.
 
 ## Retained evidence and reproduction
 
-All 290 runs retain their original `config.yaml`, `metadata.json`, `status.json`,
+This branch retains final records for 290 trained models: 250 from the
+five-method study, 30 from the expanded adaptive evaluation, and ten from the
+initial adaptive test. The current figures use the first two groups, totaling
+280 distinct models. Reusing constant-diffusion outcomes at nu = 0.1 adds no
+new models.
+
+Every model retains its original `config.yaml`, `metadata.json`, `status.json`,
 and `metrics.json`. The [ordinary PACMANN example](../output/burgers/burgers_nu_0p0031830989_10seed/pacmann_adam/seed_4000/)
 and [refined adaptive example](../output/burgers/burgers_nu_0p0031830989_alpha_0p5_10seed/pacmann_adaptive_diffusion/seed_4000/)
 also retain complete artifacts. See the [dictionary](output_format.md) and
@@ -170,5 +252,6 @@ also retain complete artifacts. See the [dictionary](output_format.md) and
 The optional [review demo](../scripts/run_peer_review.py) exercises the pipeline
 with reduced budgets. It does not reproduce the scientific table. The full
 [figure-generation script](https://github.com/hierr/pinn-collocation-dynamics/blob/6a6a4fbb/scripts/analysis/burgers_regime_comparison.py)
-uses complete saved predictions at the fixed research checkpoint; those large
-artifacts remain there, as in the first compact submission.
+uses complete saved predictions at
+[research checkpoint 6a6a4fbb](https://github.com/hierr/pinn-collocation-dynamics/tree/6a6a4fbb),
+which retains full artifacts, figures, and their reproducible analysis code.
